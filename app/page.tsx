@@ -687,7 +687,7 @@ export default function Home() {
         setIsLibraryOpen(open);
         if (!open) setPreviewId(null);
       }}>
-        <DialogContent className="studio-library flex h-[90dvh] max-h-[90dvh] max-w-3xl flex-col gap-4 overflow-hidden p-5 sm:max-w-3xl sm:h-auto sm:max-h-[88dvh] sm:p-6">
+        <DialogContent mobileSheet className="studio-library flex h-[90dvh] max-h-[90dvh] max-w-3xl flex-col gap-4 overflow-hidden p-5 sm:max-w-3xl sm:h-auto sm:max-h-[88dvh] sm:p-6">
           <DialogHeader className="shrink-0">
             <DialogTitle className="text-xl">Voucher library</DialogTitle>
             <DialogDescription>Find a saved voucher to edit, share, or delete.</DialogDescription>
