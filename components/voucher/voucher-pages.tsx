@@ -39,8 +39,13 @@ export function VoucherPages({ content, indices = [0, 1], interactivePreview = f
                   <div className="mt-[2.4cqw] h-px w-[38cqw] bg-[#beb16b]/40" />
                   <div className="mt-[1.5cqw] w-[83%]">
                     <p className="font-secondary text-[.62cqw] font-light tracking-[.22em]">MESSAGE</p>
-                    <p className="mt-[.6cqw] whitespace-pre-line font-primary text-[1.05cqw] leading-[1.5] font-light tracking-[.005em]">{content.message.trim()}</p>
-                    <p className="mt-[1.2cqw] font-secondary text-[.7cqw] font-medium tracking-[.12em]">{content.sender}</p>
+                    <p className="mt-[.6cqw] whitespace-pre-line font-primary leading-[1.5] tracking-[.005em]" style={{
+                      fontSize: `${1.05 * (content.messageSize ?? 100) / 100}cqw`,
+                      fontWeight: content.messageBold ? 700 : 300,
+                      fontStyle: content.messageItalic ? "italic" : "normal",
+                      textDecoration: content.messageUnderline ? "underline" : "none",
+                    }}>{content.message.trim()}</p>
+                    <p className="mt-[1.2cqw] font-secondary text-[.7cqw] font-medium tracking-[.12em]">{content.sender.toUpperCase()}</p>
                   </div>
                 </div>
               )}

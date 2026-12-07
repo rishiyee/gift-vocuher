@@ -116,6 +116,7 @@ export default function Home() {
   const [isSaving, setIsSaving] = useState(false);
   const [editingVoucherId, setEditingVoucherId] = useState<string | null>(null);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [librarySearch, setLibrarySearch] = useState("");
   const [libraryError, setLibraryError] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -169,7 +170,8 @@ export default function Home() {
     queueMicrotask(() => {
       if (cancelled) return;
       setContent(readSavedContent());
-      setIsDark(window.localStorage.getItem("gift-voucher-theme") === "dark");
+      const theme = window.localStorage.getItem("gift-voucher-theme");
+      setIsDark(theme ? theme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches);
       const savedLayout = window.localStorage.getItem("gift-voucher-layout");
       if (savedLayout === "single" || savedLayout === "double" || savedLayout === "canvas") setVoucherLayout(savedLayout);
       setHasHydrated(true);
@@ -256,6 +258,12 @@ export default function Home() {
     else focusPinInput(pastedPin.length);
   }
 
+  function openLibrary() {
+    setPreviewId(null);
+    setIsLibraryOpen(true);
+    void loadSavedVouchers();
+  }
+
   async function loadSavedVouchers() {
     setLibraryError("");
     try {
@@ -296,7 +304,8 @@ export default function Home() {
   function openSavedVoucher(id: string) {
     const saved = savedVouchers.find((voucher) => voucher.id === id);
     if (!saved) return;
-    setContent(saved.content);
+    setContent({ ...initialContent, ...saved.content });
+    setHasStartedEditing(true);
     setEditingVoucherId(saved.id);
     setInclusionsVerified(true);
     setMobileStep(0);
@@ -434,7 +443,7 @@ export default function Home() {
       const draftedContent: VoucherContent = {
         ...content,
         message: draft.message,
-        sender: draft.sender,
+        sender: draft.sender.toUpperCase(),
         guestName: draft.guestName,
         voucherNumber: draft.voucherNumber,
         villaType: draft.villaType,
@@ -543,7 +552,7 @@ export default function Home() {
       inclusions.length ? `Inclusions: ${inclusions.join(", ")}` : "",
       "",
       voucherContent.message.trim(),
-      voucherContent.sender.trim() ? `With warm wishes,\n${voucherContent.sender.trim()}` : "Warm regards,\nChembarathi Wayanad",
+      voucherContent.sender.trim() ? `With warm wishes,\n${voucherContent.sender.trim().toUpperCase()}` : "Warm regards,\nChembarathi Wayanad",
     ];
     return lines.flat().filter((line, index, all) => line || all[index - 1]).join("\n");
   }
@@ -622,12 +631,12 @@ export default function Home() {
           {isDark ? <Sun /> : <Moon />}
         </Button>
       <div className="fixed top-4 left-4 z-20"><InstallApp /></div>
-        <section className="studio-gateway-card relative w-[min(100%,24rem)] overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-white p-6 shadow-[0_24px_80px_rgba(19,54,43,.12)] dark:border-emerald-100/10 dark:bg-zinc-900 sm:p-8" aria-labelledby="lock-title">
+        <section className="studio-gateway-card relative w-[min(100%,24rem)] overflow-hidden rounded-[1.75rem] border border-zinc-950/10 bg-white p-6 shadow-[0_24px_80px_rgba(19,54,43,.12)] dark:border-zinc-100/10 dark:bg-zinc-900 sm:p-8" aria-labelledby="lock-title">
           <div className="mb-7 flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-2xl bg-emerald-950 text-sm font-semibold tracking-widest text-amber-200">CW</span>
-            <div><p className="text-xs font-semibold tracking-[.17em] text-emerald-900 uppercase dark:text-emerald-200">Chembarathi</p><p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Wayanad · Voucher Studio</p></div>
+            <span className="grid size-11 place-items-center rounded-2xl bg-primary text-sm font-semibold tracking-widest text-primary-foreground">CW</span>
+            <div><p className="text-xs font-semibold tracking-[.17em] text-zinc-900 uppercase dark:text-zinc-200">Chembarathi</p><p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Wayanad · Voucher Studio</p></div>
           </div>
-          <p className="text-[10px] font-semibold tracking-[.18em] text-amber-700 uppercase dark:text-amber-300">Private workspace</p>
+          <p className="text-[10px] font-semibold tracking-[.18em] text-zinc-700 uppercase dark:text-zinc-300">Private workspace</p>
           <h1 id="lock-title" className="mt-2 font-primary text-3xl font-light tracking-[-.035em] text-zinc-950 dark:text-zinc-50">Welcome back</h1>
           <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">Enter your 4-digit PIN to continue to the voucher studio.</p>
           <div className="mt-5 grid gap-3">
@@ -673,91 +682,12 @@ export default function Home() {
     );
   }
 
-  if (!hasStartedEditing) {
-    return (
-      <main className="studio-gateway relative grid min-h-dvh place-items-center overflow-hidden px-4 py-16 font-secondary">
-        <Button variant="outline" size="icon" className="fixed top-4 right-4" onClick={() => setIsDark((current) => !current)} aria-label={isDark ? "Use light mode" : "Use dark mode"}>
-          {isDark ? <Sun /> : <Moon />}
-        </Button>
-      <div className="fixed top-4 left-4 z-20"><InstallApp /></div>
-        <section className="studio-gateway-card relative w-[min(100%,46rem)] overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-white shadow-[0_24px_80px_rgba(19,54,43,.12)] dark:border-emerald-100/10 dark:bg-zinc-900" aria-labelledby="details-title">
-          <div className="relative border-b border-emerald-950/10 bg-[linear-gradient(125deg,#f0f4ed,#fffaf0)] px-6 py-7 dark:border-emerald-100/10 dark:bg-[linear-gradient(125deg,#172a24,#20241f)] sm:px-9 sm:py-9">
-            <div className="mb-7 flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-emerald-950 text-xs font-semibold tracking-widest text-amber-200">CW</span><span className="text-xs font-semibold tracking-[.16em] text-emerald-950 uppercase dark:text-emerald-100">Chembarathi Wayanad</span></div>
-            <p className="text-[11px] font-semibold tracking-[.17em] text-amber-800 uppercase dark:text-amber-300">Step 1 <span className="px-1 text-amber-500">·</span> Create a voucher</p>
-            <h1 id="details-title" className="mt-2 font-primary text-3xl font-light tracking-[-.035em] text-zinc-950 dark:text-zinc-50 sm:text-4xl">Start with the booking</h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">Paste the confirmation and we’ll prepare an editable voucher draft with the guest, stay, and inclusions.</p>
-          </div>
-          <div className="p-5 sm:p-8">
-            <Field>
-              <FieldLabel htmlFor="voucher-source">Booking or voucher details</FieldLabel>
-              <Textarea
-                id="voucher-source"
-                className="min-h-52 resize-y bg-zinc-50 text-base leading-6 dark:bg-zinc-950"
-                value={voucherSource}
-                placeholder="Paste the complete booking confirmation here…"
-                disabled={isDrafting}
-                autoFocus
-                onChange={(event) => setVoucherSource(event.target.value)}
-              />
-              <FieldDescription>Payment, bank, UTR, phone, and policy details are excluded from the voucher.</FieldDescription>
-            </Field>
-            {isDrafting ? (
-              <div className="mt-5 overflow-hidden rounded-2xl border border-amber-200/80 bg-amber-50/80 p-4 text-amber-950 dark:border-amber-900/70 dark:bg-amber-950/30 dark:text-amber-100" role="status" aria-live="polite" aria-busy="true">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <Sparkles className="ai-sparkle size-4 text-amber-600 dark:text-amber-300" />
-                  <span>Creating your voucher draft</span>
-                  <span className="ml-auto flex items-center gap-1" aria-hidden="true">
-                    {[0, 1, 2].map((dot) => <span key={dot} className="ai-stage-dot size-1.5 rounded-full bg-amber-600 dark:bg-amber-300" style={{ animationDelay: `${dot * 180}ms` }} />)}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-amber-800/80 dark:text-amber-200/80">Reading the booking details and preparing an editable draft…</p>
-                <div className="mt-4 space-y-2.5" aria-hidden="true">
-                  {["w-4/5", "w-full", "w-2/3"].map((width) => (
-                    <div key={width} className={`relative h-2.5 ${width} overflow-hidden rounded-full bg-amber-200/80 dark:bg-amber-900/70`}>
-                      <span className="ai-draft-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/85 to-transparent dark:via-amber-100/20" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="mt-5 grid gap-3 sm:grid-cols-[auto_1fr_auto]">
-                <Button type="button" variant="outline" onClick={pasteVoucherDetails}><ClipboardPaste />Paste</Button>
-                <Button type="button" onClick={draftVoucherWithAi} disabled={voucherSource.trim().length < 10}><Sparkles />Create editable draft</Button>
-                <Button type="button" variant="ghost" disabled={voucherSource.trim().length < 10} onClick={() => { setHasStartedEditing(true); setMobileStep(0); setDraftNotice(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><PencilLine />Enter manually</Button>
-              </div>
-            )}
-            {draftNotice && <p role="status" className="mt-4 flex items-start gap-2 text-sm leading-5 text-emerald-700 dark:text-emerald-400"><Check className="mt-0.5 size-4 shrink-0" />{draftNotice}</p>}
-            {exportError && <p role="alert" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{exportError}</p>}
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  return (
-      <main className="studio-workspace min-h-dvh w-full px-0 pb-8 sm:px-[clamp(16px,3vw,48px)] sm:pb-20">
-      <header className="studio-topbar no-print sticky top-0 z-40 mx-0 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 backdrop-blur-xl sm:-mx-[clamp(16px,3vw,48px)] sm:gap-4 sm:px-[clamp(16px,3vw,48px)] sm:py-4">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-emerald-950 text-xs font-semibold tracking-widest text-amber-200 shadow-sm">CW</span>
-          <div><p className="font-secondary text-[10px] font-semibold tracking-[.16em] text-emerald-900 uppercase dark:text-emerald-200">Chembarathi Wayanad</p>
-          <h1 className="font-primary text-xl font-light tracking-[-.02em] sm:text-2xl">Gift voucher studio</h1></div>
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-        <InstallApp />
-        <Button variant="ghost" size="sm" aria-label="Edit pasted details" onClick={() => { setEditingVoucherId(null); setHasStartedEditing(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Source</Button>
-        <Button variant="outline" size="sm" aria-label={`Open voucher library, ${savedVouchers.length} saved`} onClick={() => setIsLibraryOpen(true)}><LibraryBig /><span className="hidden sm:inline">Vouchers</span><span className="text-muted-foreground">{savedVouchers.length}</span></Button>
-        <Button variant="outline" size="sm" onClick={saveVoucher} disabled={isSaving}>{isSaving ? "Saving…" : "Save"}</Button>
-        <Button variant="outline" size="icon" onClick={() => setIsDark((current) => !current)} aria-label={isDark ? "Use light mode" : "Use dark mode"}>
-          {isDark ? <Sun /> : <Moon />}
-        </Button>
-        <Button className="hidden sm:inline-flex" onClick={downloadVoucherPdf} disabled={exporting !== null}>{exporting !== null ? "Preparing PDF…" : "Download PDF"}</Button>
-        </div>
-      </header>
+  const libraryDialog = (
       <Dialog open={isLibraryOpen} onOpenChange={(open) => {
         setIsLibraryOpen(open);
-        if (open) void loadSavedVouchers();
+        if (!open) setPreviewId(null);
       }}>
-        <DialogContent className="studio-library flex h-[90dvh] max-h-[90dvh] max-w-3xl flex-col gap-4 overflow-hidden p-5 sm:h-auto sm:max-h-[88dvh] sm:p-6">
+        <DialogContent className="studio-library flex h-[90dvh] max-h-[90dvh] max-w-3xl flex-col gap-4 overflow-hidden p-5 sm:max-w-3xl sm:h-auto sm:max-h-[88dvh] sm:p-6">
           <DialogHeader className="shrink-0">
             <DialogTitle className="text-xl">Voucher library</DialogTitle>
             <DialogDescription>Find a saved voucher to edit, share, or delete.</DialogDescription>
@@ -791,7 +721,8 @@ export default function Home() {
                       </p>
                     </div>
                     {!isConfirmingDelete ? (
-                      <div className="grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap">
+                      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+                        <Button type="button" size="sm" variant="outline" aria-expanded={previewId === voucher.id} onClick={() => setPreviewId(previewId === voucher.id ? null : voucher.id)}>{previewId === voucher.id ? "Hide preview" : "View voucher"}</Button>
                         <Button className="w-full sm:w-auto" type="button" size="sm" variant="outline" onClick={() => openSavedVoucher(voucher.id)}><PencilLine />Edit</Button>
                         <Button className="w-full sm:w-auto" type="button" size="sm" variant="outline" onClick={() => shareIsReady ? void sharePreparedVoucher(voucher) : void prepareSavedVoucherShare(voucher)} disabled={sharingVoucherId === voucher.id}>
                           {shareIsReady ? <Share2 /> : <Download />}
@@ -809,6 +740,7 @@ export default function Home() {
                       </div>
                     )}
                   </div>
+                  {previewId === voucher.id && <div className="mt-3"><VoucherPages content={voucher.content} /></div>}
                 </article>
               );
             })}
@@ -816,8 +748,93 @@ export default function Home() {
           <p className="text-xs text-muted-foreground">{savedVouchers.length} saved {savedVouchers.length === 1 ? "voucher" : "vouchers"}</p>
         </DialogContent>
       </Dialog>
+  );
+
+  if (!hasStartedEditing) {
+    return (
+      <main className="studio-gateway relative grid min-h-dvh place-items-center overflow-hidden px-4 py-16 font-secondary">
+        <Button variant="outline" size="icon" className="fixed top-4 right-4" onClick={() => setIsDark((current) => !current)} aria-label={isDark ? "Use light mode" : "Use dark mode"}>
+          {isDark ? <Sun /> : <Moon />}
+        </Button>
+      <div className="fixed top-4 left-4 z-20"><InstallApp /></div>
+        <section className="studio-gateway-card relative w-[min(100%,46rem)] overflow-hidden rounded-[1.75rem] border border-zinc-950/10 bg-white shadow-[0_24px_80px_rgba(19,54,43,.12)] dark:border-zinc-100/10 dark:bg-zinc-900" aria-labelledby="details-title">
+          <div className="relative border-b border-zinc-950/10 bg-muted px-6 py-7 dark:border-zinc-100/10 sm:px-9 sm:py-9">
+            <div className="mb-7 flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary text-xs font-semibold tracking-widest text-primary-foreground">CW</span><span className="text-xs font-semibold tracking-[.16em] text-zinc-950 uppercase dark:text-zinc-100">Chembarathi Wayanad</span></div>
+            <p className="text-[11px] font-semibold tracking-[.17em] text-zinc-800 uppercase dark:text-zinc-300">Step 1 <span className="px-1 text-zinc-500">·</span> Create a voucher</p>
+            <h1 id="details-title" className="mt-2 font-primary text-3xl font-light tracking-[-.035em] text-zinc-950 dark:text-zinc-50 sm:text-4xl">Start with the booking</h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">Paste the confirmation and we’ll prepare an editable voucher draft with the guest, stay, and inclusions.</p>
+          </div>
+          <div className="p-5 sm:p-8">
+            <Field>
+              <FieldLabel htmlFor="voucher-source">Booking or voucher details</FieldLabel>
+              <Textarea
+                id="voucher-source"
+                className="min-h-52 resize-y bg-zinc-50 text-base leading-6 dark:bg-zinc-950"
+                value={voucherSource}
+                placeholder="Paste the complete booking confirmation here…"
+                disabled={isDrafting}
+                autoFocus
+                onChange={(event) => setVoucherSource(event.target.value)}
+              />
+              <FieldDescription>Payment, bank, UTR, phone, and policy details are excluded from the voucher.</FieldDescription>
+            </Field>
+            {isDrafting ? (
+              <div className="mt-5 overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 text-zinc-950 dark:border-zinc-900/70 dark:bg-zinc-950/30 dark:text-zinc-100" role="status" aria-live="polite" aria-busy="true">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <Sparkles className="ai-sparkle size-4 text-zinc-600 dark:text-zinc-300" />
+                  <span>Creating your voucher draft</span>
+                  <span className="ml-auto flex items-center gap-1" aria-hidden="true">
+                    {[0, 1, 2].map((dot) => <span key={dot} className="ai-stage-dot size-1.5 rounded-full bg-zinc-600 dark:bg-zinc-300" style={{ animationDelay: `${dot * 180}ms` }} />)}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-zinc-800/80 dark:text-zinc-200/80">Reading the booking details and preparing an editable draft…</p>
+                <div className="mt-4 space-y-2.5" aria-hidden="true">
+                  {["w-4/5", "w-full", "w-2/3"].map((width) => (
+                    <div key={width} className={`relative h-2.5 ${width} overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-900/70`}>
+                      <span className="ai-draft-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/85 to-transparent dark:via-zinc-100/20" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-5 grid gap-3 sm:grid-cols-[auto_1fr_auto]">
+                <Button type="button" variant="outline" onClick={pasteVoucherDetails}><ClipboardPaste />Paste</Button>
+                <Button type="button" onClick={draftVoucherWithAi} disabled={voucherSource.trim().length < 10}><Sparkles />Create editable draft</Button>
+                <Button type="button" variant="ghost" disabled={voucherSource.trim().length < 10} onClick={() => { setHasStartedEditing(true); setMobileStep(0); setDraftNotice(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><PencilLine />Enter manually</Button>
+              </div>
+            )}
+            <Button type="button" variant="outline" className="mt-4 w-full sm:w-auto" onClick={openLibrary}><LibraryBig />Saved vouchers</Button>
+            {libraryDialog}
+            {draftNotice && <p role="status" className="mt-4 flex items-start gap-2 text-sm leading-5 text-zinc-700 dark:text-zinc-400"><Check className="mt-0.5 size-4 shrink-0" />{draftNotice}</p>}
+            {exportError && <p role="alert" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{exportError}</p>}
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+      <main className="studio-workspace min-h-dvh w-full px-0 pb-8 sm:px-[clamp(16px,3vw,48px)] sm:pb-20">
+      <header className="studio-topbar no-print sticky top-0 z-40 mx-0 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 backdrop-blur-xl sm:-mx-[clamp(16px,3vw,48px)] sm:gap-4 sm:px-[clamp(16px,3vw,48px)] sm:py-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-xl bg-primary text-xs font-semibold tracking-widest text-primary-foreground shadow-sm">CW</span>
+          <div><p className="font-secondary text-[10px] font-semibold tracking-[.16em] text-zinc-900 uppercase dark:text-zinc-200">Chembarathi Wayanad</p>
+          <h1 className="font-primary text-xl font-light tracking-[-.02em] sm:text-2xl">Gift voucher studio</h1></div>
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+        <InstallApp />
+        <Button variant="ghost" size="sm" aria-label="Edit pasted details" onClick={() => { setEditingVoucherId(null); setHasStartedEditing(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Source</Button>
+        <Button variant="outline" size="sm" aria-label={`Open voucher library, ${savedVouchers.length} saved`} onClick={openLibrary}><LibraryBig /><span>Saved vouchers</span><span className="text-muted-foreground">{savedVouchers.length}</span></Button>
+        <Button variant="outline" size="sm" onClick={saveVoucher} disabled={isSaving}>{isSaving ? "Saving…" : "Save"}</Button>
+        <Button variant="outline" size="icon" onClick={() => setIsDark((current) => !current)} aria-label={isDark ? "Use light mode" : "Use dark mode"}>
+          {isDark ? <Sun /> : <Moon />}
+        </Button>
+        <Button className="hidden sm:inline-flex" onClick={downloadVoucherPdf} disabled={exporting !== null}>{exporting !== null ? "Preparing PDF…" : "Download PDF"}</Button>
+        </div>
+      </header>
+      {libraryDialog}
       {exportError && <div role="alert" className="no-print mx-4 mt-3 rounded-xl bg-destructive/10 px-4 py-3 font-secondary text-sm leading-5 text-destructive sm:mx-0 sm:mt-4 sm:rounded-none">{exportError}</div>}
-      {downloadNotice && <div role="status" className="no-print mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-emerald-500/10 px-4 py-3 font-secondary text-sm leading-5 text-emerald-700 dark:text-emerald-400 sm:mx-0 sm:mt-4 sm:rounded-none">
+      {downloadNotice && <div role="status" className="no-print mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-zinc-500/10 px-4 py-3 font-secondary text-sm leading-5 text-zinc-700 dark:text-zinc-400 sm:mx-0 sm:mt-4 sm:rounded-none">
         <span>{downloadNotice}</span>
         {preparedDesktopPdf?.contentKey === JSON.stringify({ content, layout: voucherLayout }) && <Button type="button" size="sm" variant="outline" onClick={() => downloadPdfBlob(preparedDesktopPdf.file, preparedDesktopPdf.file.name)}>Download PDF</Button>}
       </div>}
@@ -828,7 +845,7 @@ export default function Home() {
           <p className="font-secondary text-xs text-zinc-500">{mobileSteps[mobileStep]}</p>
         </div>
         <div className="grid grid-cols-4 gap-2" aria-hidden="true">
-          {mobileSteps.map((step, index) => <div key={step} className="flex min-w-0 items-center gap-2"><span className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${index < mobileStep ? "bg-emerald-900 text-white dark:bg-emerald-200 dark:text-emerald-950" : index === mobileStep ? "bg-amber-300 text-emerald-950 ring-4 ring-amber-100 dark:ring-amber-900/40" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800"}`}>{index + 1}</span><span className={`hidden truncate text-xs sm:block ${index === mobileStep ? "font-semibold text-emerald-950 dark:text-emerald-100" : "text-zinc-500"}`}>{step}</span><span className={`h-px min-w-2 flex-1 ${index < mobileStep ? "bg-emerald-800/50 dark:bg-emerald-200/50" : "bg-zinc-200 dark:bg-zinc-700"}`} /></div>)}
+          {mobileSteps.map((step, index) => <div key={step} className="flex min-w-0 items-center gap-2"><span className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${index < mobileStep ? "bg-primary text-primary-foreground" : index === mobileStep ? "bg-secondary text-secondary-foreground ring-4 ring-ring/40" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800"}`}>{index + 1}</span><span className={`hidden truncate text-xs sm:block ${index === mobileStep ? "font-semibold text-zinc-950 dark:text-zinc-100" : "text-zinc-500"}`}>{step}</span><span className={`h-px min-w-2 flex-1 ${index < mobileStep ? "bg-zinc-800/50 dark:bg-zinc-200/50" : "bg-zinc-200 dark:bg-zinc-700"}`} /></div>)}
         </div>
       </nav>
 
@@ -837,14 +854,14 @@ export default function Home() {
         <div className="px-4 py-4 sm:px-6 sm:py-6">
           <div className="mb-2.5 flex items-center justify-between gap-3 sm:mb-3">
             <p className="font-secondary text-[11px] font-semibold tracking-[.16em] text-zinc-500 uppercase">Step {mobileStep + 1} of 4</p>
-            <Badge variant="outline"><span className="mr-1.5 size-1.5 rounded-full bg-emerald-500" />Live preview</Badge>
+            <Badge variant="outline"><span className="mr-1.5 size-1.5 rounded-full bg-zinc-500" />Live preview</Badge>
           </div>
           <h2 id="editor-title" className="font-secondary text-xl font-semibold tracking-[-.02em] text-zinc-950 dark:text-zinc-50 sm:text-2xl">{mobileSteps[mobileStep]}</h2>
           <p className="mt-1.5 font-secondary text-sm leading-5 text-zinc-500 dark:text-zinc-400 sm:mt-2">Complete this section, then continue. Your changes appear on the preview instantly.</p>
         </div>
         <div className="bg-zinc-50/70 px-3 pb-3 pt-px dark:bg-zinc-950/60 sm:px-5 sm:pb-5 sm:pt-0">
         {draftNotes.length > 0 && (
-          <ul className="mt-4 list-disc space-y-1 rounded-xl bg-amber-50 px-7 py-3 text-xs leading-5 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          <ul className="mt-4 list-disc space-y-1 rounded-xl bg-zinc-50 px-7 py-3 text-xs leading-5 text-zinc-900 dark:bg-zinc-950/40 dark:text-zinc-200">
             {draftNotes.map((note) => <li key={note}>{note}</li>)}
           </ul>
         )}
@@ -865,9 +882,19 @@ export default function Home() {
                     </div>
                   </div>
                   <Textarea id="message" rows={6} value={content.message} placeholder="Write a personal message" onChange={(event) => update("message")(event.target.value)} />
-                  <FieldDescription>Write, paste, or autofill a message.</FieldDescription>
+                  <div role="group" aria-label="Message formatting" className="flex flex-wrap items-center gap-2">
+                    <label htmlFor="message-size" className="text-sm">Font size</label>
+                    <select id="message-size" className="h-8 rounded-md border bg-background px-2 text-sm"
+                      value={content.messageSize} onChange={(event) => update("messageSize")(Number(event.target.value))}>
+                      {[75, 90, 100, 110, 125, 150].map((size) => <option key={size} value={size}>{size}%</option>)}
+                    </select>
+                    {([["messageBold", "Bold"], ["messageItalic", "Italic"], ["messageUnderline", "Underline"]] as const).map(([key, label]) => (
+                      <Button key={key} type="button" size="sm" variant={content[key] ? "default" : "outline"}
+                        aria-pressed={content[key]} onClick={() => update(key)(!content[key])}>{label}</Button>
+                    ))}
+                  </div>
                 </Field>
-                <EditorField id="sender" label="Sender" value={content.sender} placeholder="Enter sender name" onChange={update("sender")} />
+                <EditorField id="sender" label="Sender" value={content.sender.toUpperCase()} placeholder="Enter sender name" onChange={(value) => update("sender")(value.toUpperCase())} />
               </FieldSet>
               </div>
           </div>
@@ -914,7 +941,7 @@ export default function Home() {
                   </Field>
                 </div>
                 {selectedInclusions.length === 0 && <FieldDescription>No inclusions will be shown on the voucher.</FieldDescription>}
-                <Field orientation="horizontal" className="mt-2 min-h-12 gap-3 rounded-xl bg-amber-50 px-3 py-2 dark:bg-amber-950/30">
+                <Field orientation="horizontal" className="mt-2 min-h-12 gap-3 rounded-xl bg-zinc-50 px-3 py-2 dark:bg-zinc-950/30">
                   <Checkbox id="verify-inclusions" checked={inclusionsVerified} onCheckedChange={setInclusionsVerified} />
                   <FieldLabel htmlFor="verify-inclusions" className="min-h-10 flex-1 cursor-pointer leading-5">I verified the inclusion selection</FieldLabel>
                 </Field>
