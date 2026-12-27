@@ -5,7 +5,15 @@ const defaultMessageFormat = {
   messageUnderline: false,
 };
 
-export type VoucherContent = typeof defaultMessageFormat & {
+const templateDefaults = {
+  template: "classic" as "classic" | "portrait-beta",
+  guestPhone: "",
+  guestCount: "",
+  validFrom: "",
+  mealPlan: "",
+};
+
+export type VoucherContent = typeof defaultMessageFormat & typeof templateDefaults & {
   frontTitle: string;
   message: string;
   sender: string;
@@ -49,6 +57,7 @@ export type AiVoucherDraft = {
 
 export const initialVoucherContent: VoucherContent = {
   ...defaultMessageFormat,
+  ...templateDefaults,
   frontTitle: "GIFT\nVOUCHER",
   message: "",
   sender: "",
@@ -85,8 +94,9 @@ export function normalizeVoucherContent(value: unknown): VoucherContent | null {
   const normalized: Record<string, string | boolean | number> = {};
 
   for (const [key, fallback] of Object.entries(initialVoucherContent)) {
-    const field = candidate[key] === undefined && Object.hasOwn(defaultMessageFormat, key) ? fallback : candidate[key];
+    const field = candidate[key] === undefined && (Object.hasOwn(defaultMessageFormat, key) || Object.hasOwn(templateDefaults, key)) ? fallback : candidate[key];
     if (typeof field !== typeof fallback) return null;
+    if (key === "template" && field !== "classic" && field !== "portrait-beta") return null;
     if (typeof field === "string" && field.length > 10_000) return null;
     if (typeof field === "number" && (!Number.isInteger(field) || field < 75 || field > 150)) return null;
     normalized[key] = field as string | boolean | number;

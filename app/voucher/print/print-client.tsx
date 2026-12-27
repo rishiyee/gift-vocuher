@@ -25,6 +25,10 @@ export function VoucherPrintClient() {
 
   if (!data) return null;
 
+  if (data.content.template === "portrait-beta") {
+    return <div data-pdf-ready="true"><VoucherPages content={data.content} /></div>;
+  }
+
   return (
     <main className={`voucher-studio-layout voucher-print-layout-${data.layout}`} data-pdf-ready="true">
       <section className="voucher-print-area" aria-label="Voucher pages">

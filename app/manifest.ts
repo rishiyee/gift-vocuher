@@ -14,8 +14,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#ffffff",
     orientation: "portrait",
     icons: [
-      { src: "/icon/192", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icon/512", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/app-icons/chembarathi-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/app-icons/chembarathi-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/app-icons/chembarathi-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

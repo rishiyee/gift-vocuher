@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,11 +11,11 @@ import { Calendar } from "@/components/ui/calendar";
 import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { addDays, format, isValid, parse } from "date-fns";
-import { Calendar as CalendarIcon, Check, ClipboardPaste, Download, LibraryBig, Moon, PencilLine, Search, Share2, Sparkles, Sun, Trash2 } from "lucide-react";
+import { ArrowLeft, Calendar as CalendarIcon, Check, ChevronDown, CircleHelp, ClipboardPaste, Download, Eye, LibraryBig, LoaderCircle, LockKeyhole, Moon, PencilLine, Search, Share2, Sparkles, Sun, Trash2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { VoucherPages } from "@/components/voucher/voucher-pages";
 import { InstallApp } from "@/components/pwa/install-app";
 import { initialVoucherContent as initialContent, type AiVoucherDraft, type VoucherContent, type VoucherLayout, type VoucherPageIndex } from "@/lib/voucher";
@@ -50,11 +51,88 @@ function EditorField({ id, label, value, placeholder, multiline = false, disable
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {multiline ? (
-        <Textarea id={id} value={value} placeholder={placeholder} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
+        <StudioTextarea id={id} label={label.toLowerCase()} value={value} placeholder={placeholder ?? ""} disabled={disabled} rows={2} onChange={onChange} />
       ) : (
-        <Input id={id} value={value} placeholder={placeholder} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
+        <StudioInput id={id} label={label} value={value} placeholder={placeholder} disabled={disabled} phone={id === "guest-contact"} onChange={onChange} />
       )}
     </Field>
+  );
+}
+
+function StudioInput({ id, label, value, placeholder, disabled, search = false, phone = false, onChange }: {
+  id: string;
+  label: string;
+  value: string;
+  placeholder?: string;
+  disabled?: boolean;
+  search?: boolean;
+  phone?: boolean;
+  onChange: (value: string) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <div className={`studio-writing-field studio-input-field ${search ? "studio-search-field" : ""}`}>
+      {search && <Search className="studio-input-leading" aria-hidden="true" size={18} />}
+      <Input
+        ref={inputRef}
+        id={id}
+        className="studio-text-input"
+        type={search ? "search" : phone ? "tel" : "text"}
+        enterKeyHint={search ? "search" : undefined}
+        aria-label={label}
+        value={value}
+        placeholder={placeholder}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {value && !disabled && (
+        <button
+          className="studio-clear-text"
+          type="button"
+          aria-label={`Clear ${label.toLowerCase()}`}
+          onClick={() => { onChange(""); inputRef.current?.focus(); }}
+        >
+          <X size={14} strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function StudioTextarea({ id, label, value, placeholder, disabled = false, rows = 3, onChange }: {
+  id: string;
+  label: string;
+  value: string;
+  placeholder: string;
+  disabled?: boolean;
+  rows?: number;
+  onChange: (value: string) => void;
+}) {
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  return (
+    <div className="studio-writing-field">
+      <Textarea
+        ref={inputRef}
+        id={id}
+        className="studio-textarea"
+        value={value}
+        rows={rows}
+        placeholder={placeholder}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {value && !disabled && (
+        <button
+          className="studio-clear-text"
+          type="button"
+          aria-label={`Clear ${label}`}
+          onClick={() => { onChange(""); inputRef.current?.focus(); }}
+        >
+          <X size={14} strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -87,12 +165,42 @@ function DateEditorField({ id, label, value, onChange }: { id: string; label: st
 }
 
 export default function Home() {
+  const screenRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <div className="studio-device-stage">
+      <div ref={frameRef} className="studio-device-frame">
+        <div ref={screenRef} className="studio-device-screen">
+          <VoucherStudio screenRef={screenRef} frameRef={frameRef} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VoucherStudio({ screenRef, frameRef }: {
+  screenRef: RefObject<HTMLDivElement | null>;
+  frameRef: RefObject<HTMLDivElement | null>;
+}) {
+  function scrollToTop() {
+    const options: ScrollToOptions = { top: 0, behavior: "smooth" };
+    const screen = screenRef.current;
+    if (screen && getComputedStyle(screen).overflowY === "auto") {
+      screen.scrollTo(options);
+    } else {
+      window.scrollTo(options);
+    }
+  }
+
   const [isUnlocked, setIsUnlocked] = useState(false);
-  const [pin, setPin] = useState<string[]>(() => Array(PIN_LENGTH).fill(""));
+  const [showUnlockSuccess, setShowUnlockSuccess] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
+  const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState("");
   const [isUnlocking, setIsUnlocking] = useState(false);
-  const pinRef = useRef<string[]>(Array(PIN_LENGTH).fill(""));
-  const pinInputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const pinRef = useRef("");
+  const pinInputRef = useRef<HTMLInputElement>(null);
   const [content, setContent] = useState<VoucherContent>(initialContent);
   const [isDark, setIsDark] = useState(false);
   const [hasHydrated, setHasHydrated] = useState(false);
@@ -105,6 +213,7 @@ export default function Home() {
   const [preparedDesktopPdf, setPreparedDesktopPdf] = useState<{ file: File; contentKey: string } | null>(null);
   const [mobileStep, setMobileStep] = useState(0);
   const [hasStartedEditing, setHasStartedEditing] = useState(false);
+  const [draftPaused, setDraftPaused] = useState(false);
   const [mobileShareFile, setMobileShareFile] = useState<File | null>(null);
   const [preparationProgress, setPreparationProgress] = useState(0);
   const [preparationRequested, setPreparationRequested] = useState(false);
@@ -131,10 +240,26 @@ export default function Home() {
     content.floatingBreakfast && "Floating breakfast",
   ].filter((inclusion): inclusion is string => Boolean(inclusion));
   const messageState = !content.message.trim() ? "Empty" : content.message === DEFAULT_MESSAGE ? "Autofilled" : "Custom";
-  const mobileSteps = ["Message", "Cottage", "Guest & stay", "Review"];
+  const mobileSteps = ["Design", "Cottage", "Guest", "Review"];
+  const stepHeadings = ["What would you like to say?", "Which cottage is booked?", "Who’s staying?", "Ready to send?"];
+  const stepDescriptions = [
+    "Write a short welcome message for your guests.",
+    "Confirm the cottage, voucher number, and extras.",
+    "Add the guest and stay dates before reviewing.",
+  ];
   const filteredSavedVouchers = savedVouchers.filter((voucher) =>
     `${voucher.voucherNumber} ${voucher.guestName}`.toLocaleLowerCase().includes(librarySearch.trim().toLocaleLowerCase()),
   );
+
+  function changeVoucherLayout(layout: VoucherLayout) {
+    if (layout === voucherLayout) return;
+    setVoucherLayout(layout);
+    if (mobileStep === 3) {
+      setMobileShareFile(null);
+      setPreparationProgress(0);
+      setPreparationRequested(true);
+    }
+  }
 
   function changeMobileStep(nextStep: number) {
     if (nextStep > mobileStep) {
@@ -162,7 +287,7 @@ export default function Home() {
     setPreparationRequested(boundedStep === mobileSteps.length - 1);
     setMobileStep(boundedStep);
     setExportError("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToTop();
   }
 
   useEffect(() => {
@@ -170,8 +295,7 @@ export default function Home() {
     queueMicrotask(() => {
       if (cancelled) return;
       setContent(readSavedContent());
-      const theme = window.localStorage.getItem("gift-voucher-theme");
-      setIsDark(theme ? theme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches);
+      setIsDark(window.localStorage.getItem("voucher-studio-color-mode") === "dark");
       const savedLayout = window.localStorage.getItem("gift-voucher-layout");
       if (savedLayout === "single" || savedLayout === "double" || savedLayout === "canvas") setVoucherLayout(savedLayout);
       setHasHydrated(true);
@@ -194,8 +318,19 @@ export default function Home() {
   useEffect(() => {
     if (!hasHydrated) return;
     document.documentElement.classList.toggle("dark", isDark);
-    window.localStorage.setItem("gift-voucher-theme", isDark ? "dark" : "light");
+    window.localStorage.setItem("voucher-studio-color-mode", isDark ? "dark" : "light");
   }, [hasHydrated, isDark]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowSplash(false), 420);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function finishUnlock() {
+    setShowUnlockSuccess(false);
+    setIsUnlocked(true);
+    scrollToTop();
+  }
 
   async function unlockApp(candidate: string) {
     setIsUnlocking(true);
@@ -207,55 +342,28 @@ export default function Home() {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "The editor could not be unlocked.");
-      setIsUnlocked(true);
+      setShowUnlockSuccess(true);
       setPinError("");
       void loadSavedVouchers();
       return;
     } catch (error) {
       setPinError(error instanceof Error ? error.message : "The editor could not be unlocked.");
-      const emptyPin = Array<string>(PIN_LENGTH).fill("");
-      pinRef.current = emptyPin;
-      setPin(emptyPin);
-      window.setTimeout(() => focusPinInput(0), 0);
+      pinRef.current = "";
+      setPin("");
+      window.requestAnimationFrame(() => pinInputRef.current?.focus({ preventScroll: true }));
       if ("vibrate" in navigator) navigator.vibrate([80, 50, 80]);
     } finally {
       setIsUnlocking(false);
     }
   }
 
-  function focusPinInput(index: number) {
-    const input = pinInputRefs.current[index];
-    if (!input) return;
-    input.focus({ preventScroll: true });
-    input.select();
-  }
-
-  function updatePin(index: number, value: string) {
-    const digit = value.replace(/\D/g, "").slice(-1);
-    const nextPin = [...pinRef.current];
-    nextPin[index] = digit;
-    pinRef.current = nextPin;
-    setPin(nextPin);
-    if (pinError) setPinError("");
-
-    if (digit && index < PIN_LENGTH - 1) {
-      focusPinInput(index + 1);
-      window.requestAnimationFrame(() => focusPinInput(index + 1));
-    }
-    if (nextPin.every(Boolean)) {
-      void unlockApp(nextPin.join(""));
-    }
-  }
-
-  function pastePin(value: string) {
-    const pastedPin = value.replace(/\D/g, "").slice(0, PIN_LENGTH);
-    if (!pastedPin) return;
-    const nextPin = Array.from({ length: PIN_LENGTH }, (_, index) => pastedPin[index] ?? "");
+  function updatePin(value: string) {
+    if (pinRef.current.length === PIN_LENGTH) return;
+    const nextPin = value.replace(/\D/g, "").slice(0, PIN_LENGTH);
     pinRef.current = nextPin;
     setPin(nextPin);
     setPinError("");
-    if (pastedPin.length === PIN_LENGTH) void unlockApp(pastedPin);
-    else focusPinInput(pastedPin.length);
+    if (nextPin.length === PIN_LENGTH) void unlockApp(nextPin);
   }
 
   function openLibrary() {
@@ -480,7 +588,7 @@ export default function Home() {
       setDraftNotice(`Draft ready for ${draft.guestName || "your guest"}.${savedNotice} Fine-tune anything below, then review the voucher.`);
       setHasStartedEditing(true);
       setMobileStep(0);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollToTop();
     } catch (error) {
       setExportError(error instanceof Error ? error.message : "The voucher could not be drafted. Please try again.");
     } finally {
@@ -524,7 +632,7 @@ export default function Home() {
   function createPdfFileName(indices: VoucherPageIndex[], voucherContent: VoucherContent = content, layout: VoucherLayout = voucherLayout) {
     const guestFileName = voucherContent.guestName.trim().replace(/[<>:"/\\|?*\u0000-\u001f]/g, "").replace(/\.+$/, "") || "Guest";
     const voucherFileName = voucherContent.voucherNumber.trim().replace(/[<>:"/\\|?*\u0000-\u001f]/g, "").replace(/\.+$/, "") || "No-number";
-    const pageSuffix = layout === "single" ? " - Single Page" : layout === "canvas" ? " - 4x3 Canvas" : indices.length === 2 ? " - Front and Back" : indices[0] === 0 ? " - Front" : " - Back";
+    const pageSuffix = voucherContent.template === "portrait-beta" ? " - Portrait Beta" : layout === "single" ? " - Single Page" : layout === "canvas" ? " - 4x3 Canvas" : indices.length === 2 ? " - Front and Back" : indices[0] === 0 ? " - Front" : " - Back";
     return `${guestFileName} - ${voucherFileName}${pageSuffix} - ${format(new Date(), "yyyy-MM-dd_HH-mm-ss")}.pdf`;
   }
 
@@ -620,64 +728,98 @@ export default function Home() {
       }
     })();
     return () => { cancelled = true; };
-    // The PDF is prepared once when the final mobile step becomes visible.
+    // Prepare a new PDF when review opens or its layout changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mobileStep, preparationRequested]);
+  }, [mobileStep, preparationRequested, voucherLayout]);
+
+  if (!hasHydrated || showSplash) {
+    return (
+      <main className="studio-splash" aria-label="Loading Chembarathi Voucher Studio" aria-busy="true">
+        <Image src="/voucher-beta/logo.svg" alt="Chembarathi Wayanad" width={144} height={72} unoptimized priority />
+      </main>
+    );
+  }
 
   if (!isUnlocked) {
     return (
-      <main className="studio-gateway relative grid min-h-dvh place-items-center overflow-hidden px-4 py-16 font-secondary">
-        <Button variant="outline" size="icon" className="fixed top-4 right-4" onClick={() => setIsDark((current) => !current)} aria-label={isDark ? "Use light mode" : "Use dark mode"}>
-          {isDark ? <Sun /> : <Moon />}
-        </Button>
-      <div className="fixed top-4 left-4 z-20"><InstallApp /></div>
-        <section className="studio-gateway-card relative w-[min(100%,24rem)] overflow-hidden rounded-[1.75rem] border border-zinc-950/10 bg-white p-6 shadow-[0_24px_80px_rgba(19,54,43,.12)] dark:border-zinc-100/10 dark:bg-zinc-900 sm:p-8" aria-labelledby="lock-title">
-          <div className="mb-7 flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-2xl bg-primary text-sm font-semibold tracking-widest text-primary-foreground">CW</span>
-            <div><p className="text-xs font-semibold tracking-[.17em] text-zinc-900 uppercase dark:text-zinc-200">Chembarathi</p><p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Wayanad · Voucher Studio</p></div>
+      <main className="studio-lock" aria-labelledby="lock-title">
+        <div className="studio-lock-bar">
+          <span className="studio-lock-brand">Chembarathi</span>
+          <Button variant="ghost" size="icon" onClick={() => setIsDark((current) => !current)} aria-label={isDark ? "Use light mode" : "Use dark mode"}>
+            {isDark ? <Sun /> : <Moon />}
+          </Button>
+        </div>
+        <div className="studio-lock-intro">
+          <span className="studio-lock-symbol"><LockKeyhole aria-hidden="true" size={57} strokeWidth={1.65} /></span>
+          <h1 id="lock-title">Welcome back</h1>
+          <p id="pin-help">Enter your 4-digit PIN</p>
+          <label className="studio-pin-field">
+            <span className="sr-only">Access PIN</span>
+            <input
+              ref={pinInputRef}
+              id="app-password"
+              type="password"
+              inputMode="none"
+              autoComplete="current-password"
+              maxLength={PIN_LENGTH}
+              value={pin}
+              readOnly={isUnlocking}
+              aria-describedby={pinError ? "pin-help pin-error" : "pin-help"}
+              aria-invalid={Boolean(pinError)}
+              autoFocus
+              onChange={(event) => updatePin(event.target.value)}
+              onPaste={(event) => {
+                event.preventDefault();
+                updatePin(event.clipboardData.getData("text"));
+              }}
+            />
+            <span className="studio-pin-dots" aria-hidden="true">
+              {Array.from({ length: PIN_LENGTH }, (_, index) => (
+                <span key={index} data-filled={index < pin.length} />
+              ))}
+            </span>
+          </label>
+          <div className="studio-pin-feedback" aria-live="polite">
+            {pinError && <p id="pin-error" className="text-destructive">{pinError}</p>}
+            {isUnlocking && <p role="status">Verifying PIN…</p>}
           </div>
-          <p className="text-[10px] font-semibold tracking-[.18em] text-zinc-700 uppercase dark:text-zinc-300">Private workspace</p>
-          <h1 id="lock-title" className="mt-2 font-primary text-3xl font-light tracking-[-.035em] text-zinc-950 dark:text-zinc-50">Welcome back</h1>
-          <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">Enter your 4-digit PIN to continue to the voucher studio.</p>
-          <div className="mt-5 grid gap-3">
-            <Field>
-              <FieldLabel className="sr-only">4-digit access PIN</FieldLabel>
-              <div className="flex justify-between gap-2" role="group" aria-label="4-digit access PIN" aria-describedby={pinError ? "pin-error" : undefined} aria-busy={isUnlocking}>
-                {Array.from({ length: PIN_LENGTH }, (_, index) => (
-                  <Input
-                    key={index}
-                    ref={(element) => { pinInputRefs.current[index] = element; }}
-                    id={`app-password-${index + 1}`}
-                    type="password"
-                    inputMode="numeric"
-                    pattern="[0-9]"
-                    autoComplete={index === 0 ? "current-password" : "off"}
-                    maxLength={1}
-                    value={pin[index] ?? ""}
-                    aria-label={`Password digit ${index + 1}`}
-                    aria-invalid={Boolean(pinError)}
-                    autoFocus={index === 0}
-                    disabled={isUnlocking}
-                    className="h-16 w-[3.35rem] rounded-2xl border-zinc-200 bg-zinc-50 text-center text-xl tabular-nums shadow-inner dark:border-zinc-700 dark:bg-zinc-950"
-                    onFocus={(event) => event.currentTarget.select()}
-                    onChange={(event) => updatePin(index, event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Backspace" && !pinRef.current[index] && index > 0) {
-                        focusPinInput(index - 1);
-                      }
-                    }}
-                    onPaste={(event) => {
-                      event.preventDefault();
-                      pastePin(event.clipboardData.getData("text"));
-                    }}
-                  />
-                ))}
-              </div>
-              {pinError && <FieldDescription id="pin-error" className="text-destructive" aria-live="polite">{pinError}</FieldDescription>}
-            </Field>
-            {isUnlocking && <p className="text-center text-xs text-muted-foreground" role="status">Verifying PIN…</p>}
-          </div>
-        </section>
+        </div>
+        <div className="studio-pin-pad" role="group" aria-label="PIN keypad" aria-busy={isUnlocking}>
+          {"1234567890".split("").map((digit) => (
+            <button
+              key={digit}
+              type="button"
+              className="studio-pin-key"
+              data-zero={digit === "0" || undefined}
+              disabled={isUnlocking}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => updatePin(pinRef.current + digit)}
+            >
+              {digit}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="studio-pin-key"
+            aria-label="Delete last PIN digit"
+            disabled={isUnlocking || !pin}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => updatePin(pinRef.current.slice(0, -1))}
+          >
+            <ArrowLeft aria-hidden="true" size={26} strokeWidth={1.7} />
+          </button>
+        </div>
+        <div className="studio-lock-install"><InstallApp /></div>
+        <Dialog open={showUnlockSuccess} onOpenChange={(open) => { if (!open && showUnlockSuccess) finishUnlock(); }}>
+          <DialogContent portalContainer={frameRef} mobileSheet className="studio-library studio-unlock-sheet">
+            <DialogHeader className="studio-unlock-heading"><DialogTitle>Access confirmed</DialogTitle></DialogHeader>
+            <div className="studio-unlock-body">
+              <span aria-hidden="true" className="studio-unlock-check"><Check size={34} strokeWidth={2.5} /></span>
+              <DialogDescription>You’re all set.</DialogDescription>
+            </div>
+            <div className="studio-unlock-actions"><Button onClick={finishUnlock}>Continue</Button></div>
+          </DialogContent>
+        </Dialog>
       </main>
     );
   }
@@ -687,15 +829,12 @@ export default function Home() {
         setIsLibraryOpen(open);
         if (!open) setPreviewId(null);
       }}>
-        <DialogContent mobileSheet className="studio-library flex h-[90dvh] max-h-[90dvh] max-w-3xl flex-col gap-4 overflow-hidden p-5 sm:max-w-3xl sm:h-auto sm:max-h-[88dvh] sm:p-6">
+        <DialogContent portalContainer={frameRef} mobileSheet className="studio-library flex h-[90dvh] max-h-[90dvh] max-w-3xl flex-col gap-4 overflow-hidden p-5 @min-[640px]/studio:max-w-3xl @min-[640px]/studio:h-auto @min-[640px]/studio:max-h-[88dvh] @min-[640px]/studio:p-6">
           <DialogHeader className="shrink-0">
             <DialogTitle className="text-xl">Voucher library</DialogTitle>
             <DialogDescription>Find a saved voucher to edit, share, or delete.</DialogDescription>
           </DialogHeader>
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input aria-label="Search vouchers" placeholder="Search by guest or voucher number" value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} className="h-10 pl-9" />
-          </div>
+          <StudioInput id="voucher-search" label="Search vouchers" search placeholder="Search by guest or voucher number" value={librarySearch} onChange={setLibrarySearch} />
           {libraryError && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{libraryError}</p>}
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-2 pr-1 [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch]">
             {filteredSavedVouchers.length === 0 ? (
@@ -708,7 +847,7 @@ export default function Home() {
               const isConfirmingDelete = confirmDeleteId === voucher.id;
               const shareIsReady = preparedShare?.id === voucher.id;
               return (
-                <article key={voucher.id} className="studio-voucher-row rounded-2xl border bg-card p-4 sm:p-5">
+                <article key={voucher.id} className="studio-voucher-row rounded-2xl border bg-card p-4 @min-[640px]/studio:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate font-semibold">{voucher.guestName}</h3>
@@ -721,14 +860,14 @@ export default function Home() {
                       </p>
                     </div>
                     {!isConfirmingDelete ? (
-                      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+                      <div className="grid w-full grid-cols-2 gap-2 @min-[640px]/studio:flex @min-[640px]/studio:w-auto @min-[640px]/studio:flex-wrap">
                         <Button type="button" size="sm" variant="outline" aria-expanded={previewId === voucher.id} onClick={() => setPreviewId(previewId === voucher.id ? null : voucher.id)}>{previewId === voucher.id ? "Hide preview" : "View voucher"}</Button>
-                        <Button className="w-full sm:w-auto" type="button" size="sm" variant="outline" onClick={() => openSavedVoucher(voucher.id)}><PencilLine />Edit</Button>
-                        <Button className="w-full sm:w-auto" type="button" size="sm" variant="outline" onClick={() => shareIsReady ? void sharePreparedVoucher(voucher) : void prepareSavedVoucherShare(voucher)} disabled={sharingVoucherId === voucher.id}>
+                        <Button className="w-full @min-[640px]/studio:w-auto" type="button" size="sm" variant="outline" onClick={() => openSavedVoucher(voucher.id)}><PencilLine />Edit</Button>
+                        <Button className="w-full @min-[640px]/studio:w-auto" type="button" size="sm" variant="outline" onClick={() => shareIsReady ? void sharePreparedVoucher(voucher) : void prepareSavedVoucherShare(voucher)} disabled={sharingVoucherId === voucher.id}>
                           {shareIsReady ? <Share2 /> : <Download />}
                           {sharingVoucherId === voucher.id ? "Preparing…" : shareIsReady ? "Share PDF" : "Prepare share"}
                         </Button>
-                        <Button className="w-full sm:w-auto" type="button" size="sm" variant="destructive" onClick={() => setConfirmDeleteId(voucher.id)}><Trash2 />Delete</Button>
+                        <Button className="w-full @min-[640px]/studio:w-auto" type="button" size="sm" variant="destructive" onClick={() => setConfirmDeleteId(voucher.id)}><Trash2 />Delete</Button>
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2 rounded-lg bg-destructive/5 p-2">
@@ -750,128 +889,140 @@ export default function Home() {
       </Dialog>
   );
 
+  const themeButton = (
+    <Button variant="ghost" size="icon" onClick={() => setIsDark((current) => !current)} aria-label={isDark ? "Use light mode" : "Use dark mode"}>
+      {isDark ? <Sun /> : <Moon />}
+    </Button>
+  );
+
   if (!hasStartedEditing) {
     return (
-      <main className="studio-gateway relative grid min-h-dvh place-items-center overflow-hidden px-4 py-16 font-secondary">
-        <Button variant="outline" size="icon" className="fixed top-4 right-4" onClick={() => setIsDark((current) => !current)} aria-label={isDark ? "Use light mode" : "Use dark mode"}>
-          {isDark ? <Sun /> : <Moon />}
-        </Button>
-      <div className="fixed top-4 left-4 z-20"><InstallApp /></div>
-        <section className="studio-gateway-card relative w-[min(100%,46rem)] overflow-hidden rounded-[1.75rem] border border-zinc-950/10 bg-white shadow-[0_24px_80px_rgba(19,54,43,.12)] dark:border-zinc-100/10 dark:bg-zinc-900" aria-labelledby="details-title">
-          <div className="relative border-b border-zinc-950/10 bg-muted px-6 py-7 dark:border-zinc-100/10 sm:px-9 sm:py-9">
-            <div className="mb-7 flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary text-xs font-semibold tracking-widest text-primary-foreground">CW</span><span className="text-xs font-semibold tracking-[.16em] text-zinc-950 uppercase dark:text-zinc-100">Chembarathi Wayanad</span></div>
-            <p className="text-[11px] font-semibold tracking-[.17em] text-zinc-800 uppercase dark:text-zinc-300">Step 1 <span className="px-1 text-zinc-500">·</span> Create a voucher</p>
-            <h1 id="details-title" className="mt-2 font-primary text-3xl font-light tracking-[-.035em] text-zinc-950 dark:text-zinc-50 sm:text-4xl">Start with the booking</h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">Paste the confirmation and we’ll prepare an editable voucher draft with the guest, stay, and inclusions.</p>
-          </div>
-          <div className="p-5 sm:p-8">
+      <main className="studio-start">
+        <header className="studio-start-header">
+          {themeButton}
+          <h1 id="details-title">Create a voucher</h1>
+          <Button type="button" variant="ghost" size="icon" aria-label="Saved vouchers" onClick={openLibrary}><LibraryBig /></Button>
+        </header>
+        <section className="studio-start-main" aria-labelledby="details-title">
+          <div className="studio-source-panel">
+            <h2 className="studio-question">What are the booking details?</h2>
+            <p className="studio-source-intro">Paste the booking confirmation to start an editable draft, or enter the details yourself.</p>
             <Field>
-              <FieldLabel htmlFor="voucher-source">Booking or voucher details</FieldLabel>
-              <Textarea
+              <div className="studio-source-label">
+                <FieldLabel htmlFor="voucher-source">Booking details</FieldLabel>
+                <Button type="button" variant="ghost" size="sm" onClick={pasteVoucherDetails} disabled={isDrafting}><ClipboardPaste />Paste</Button>
+              </div>
+              <StudioTextarea
                 id="voucher-source"
-                className="min-h-52 resize-y bg-zinc-50 text-base leading-6 dark:bg-zinc-950"
+                label="booking details"
+                rows={4}
                 value={voucherSource}
-                placeholder="Paste the complete booking confirmation here…"
+                placeholder="Paste the booking confirmation"
                 disabled={isDrafting}
-                autoFocus
-                onChange={(event) => setVoucherSource(event.target.value)}
+                onChange={setVoucherSource}
               />
-              <FieldDescription>Payment, bank, UTR, phone, and policy details are excluded from the voucher.</FieldDescription>
+              <FieldDescription>Payment and bank details are excluded from the draft.</FieldDescription>
             </Field>
-            {isDrafting ? (
-              <div className="mt-5 overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 text-zinc-950 dark:border-zinc-900/70 dark:bg-zinc-950/30 dark:text-zinc-100" role="status" aria-live="polite" aria-busy="true">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <Sparkles className="ai-sparkle size-4 text-zinc-600 dark:text-zinc-300" />
-                  <span>Creating your voucher draft</span>
-                  <span className="ml-auto flex items-center gap-1" aria-hidden="true">
-                    {[0, 1, 2].map((dot) => <span key={dot} className="ai-stage-dot size-1.5 rounded-full bg-zinc-600 dark:bg-zinc-300" style={{ animationDelay: `${dot * 180}ms` }} />)}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-zinc-800/80 dark:text-zinc-200/80">Reading the booking details and preparing an editable draft…</p>
-                <div className="mt-4 space-y-2.5" aria-hidden="true">
-                  {["w-4/5", "w-full", "w-2/3"].map((width) => (
-                    <div key={width} className={`relative h-2.5 ${width} overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-900/70`}>
-                      <span className="ai-draft-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/85 to-transparent dark:via-zinc-100/20" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="mt-5 grid gap-3 sm:grid-cols-[auto_1fr_auto]">
-                <Button type="button" variant="outline" onClick={pasteVoucherDetails}><ClipboardPaste />Paste</Button>
-                <Button type="button" onClick={draftVoucherWithAi} disabled={voucherSource.trim().length < 10}><Sparkles />Create editable draft</Button>
-                <Button type="button" variant="ghost" disabled={voucherSource.trim().length < 10} onClick={() => { setHasStartedEditing(true); setMobileStep(0); setDraftNotice(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><PencilLine />Enter manually</Button>
-              </div>
-            )}
-            <Button type="button" variant="outline" className="mt-4 w-full sm:w-auto" onClick={openLibrary}><LibraryBig />Saved vouchers</Button>
-            {libraryDialog}
-            {draftNotice && <p role="status" className="mt-4 flex items-start gap-2 text-sm leading-5 text-zinc-700 dark:text-zinc-400"><Check className="mt-0.5 size-4 shrink-0" />{draftNotice}</p>}
+            {draftNotice && <p role="status" className="mt-4 flex items-start gap-2 text-sm"><Check className="mt-0.5 size-4 shrink-0" />{draftNotice}</p>}
             {exportError && <p role="alert" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{exportError}</p>}
           </div>
+          <div className="studio-source-actions">
+            <Button type="button" onClick={draftVoucherWithAi} disabled={isDrafting || voucherSource.trim().length < 10} aria-busy={isDrafting}>
+              {isDrafting ? <LoaderCircle className="motion-safe:animate-spin" /> : <Sparkles />}
+              {isDrafting ? "Creating draft…" : "Create editable draft"}
+            </Button>
+            <Button type="button" variant="outline" disabled={isDrafting} onClick={() => {
+              setHasStartedEditing(true);
+              if (!draftPaused) setMobileStep(0);
+              if (draftPaused && mobileStep === 3 && !mobileShareFile) setPreparationRequested(true);
+              setDraftPaused(false);
+              setDraftNotice("");
+              setExportError("");
+              scrollToTop();
+            }}><PencilLine />{draftPaused ? "Resume draft" : "Enter manually"}</Button>
+            <InstallApp />
+          </div>
         </section>
+        {libraryDialog}
       </main>
     );
   }
 
+  function saveAndExit() {
+    window.localStorage.setItem(VOUCHER_STORAGE_KEY, JSON.stringify(content));
+    setDraftPaused(true);
+    setHasStartedEditing(false);
+    setDraftNotice("Draft saved on this device.");
+    setPreparationRequested(false);
+    setExporting(null);
+    scrollToTop();
+  }
+
+  const stepProgress = (
+    <div className="studio-progress" role="progressbar" aria-label="Voucher creation progress" aria-valuemin={0} aria-valuemax={mobileSteps.length} aria-valuenow={mobileStep + 1} aria-valuetext={`Step ${mobileStep + 1} of ${mobileSteps.length}: ${mobileSteps[mobileStep]}`}>
+      {mobileSteps.map((step, index) => <span key={step} data-reached={index <= mobileStep} />)}
+    </div>
+  );
+
+  const helpText = [
+    "Choose a template and write a welcome message. Use Preview to check how it fits.",
+    "Pick the booked cottage and turn on only the extras included in this voucher.",
+    "Check the guest name and dates against the booking confirmation.",
+    "Review the full voucher. Save it to the library, download it, or share the PDF.",
+  ];
+
   return (
-      <main className="studio-workspace min-h-dvh w-full px-0 pb-8 sm:px-[clamp(16px,3vw,48px)] sm:pb-20">
-      <header className="studio-topbar no-print sticky top-0 z-40 mx-0 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 backdrop-blur-xl sm:-mx-[clamp(16px,3vw,48px)] sm:gap-4 sm:px-[clamp(16px,3vw,48px)] sm:py-4">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-primary text-xs font-semibold tracking-widest text-primary-foreground shadow-sm">CW</span>
-          <div><p className="font-secondary text-[10px] font-semibold tracking-[.16em] text-zinc-900 uppercase dark:text-zinc-200">Chembarathi Wayanad</p>
-          <h1 className="font-primary text-xl font-light tracking-[-.02em] sm:text-2xl">Gift voucher studio</h1></div>
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-        <InstallApp />
-        <Button variant="ghost" size="sm" aria-label="Edit pasted details" onClick={() => { setEditingVoucherId(null); setHasStartedEditing(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Source</Button>
-        <Button variant="outline" size="sm" aria-label={`Open voucher library, ${savedVouchers.length} saved`} onClick={openLibrary}><LibraryBig /><span>Saved vouchers</span><span className="text-muted-foreground">{savedVouchers.length}</span></Button>
-        <Button variant="outline" size="sm" onClick={saveVoucher} disabled={isSaving}>{isSaving ? "Saving…" : "Save"}</Button>
-        <Button variant="outline" size="icon" onClick={() => setIsDark((current) => !current)} aria-label={isDark ? "Use light mode" : "Use dark mode"}>
-          {isDark ? <Sun /> : <Moon />}
-        </Button>
-        <Button className="hidden sm:inline-flex" onClick={downloadVoucherPdf} disabled={exporting !== null}>{exporting !== null ? "Preparing PDF…" : "Download PDF"}</Button>
-        </div>
+      <main className="studio-workspace min-h-dvh w-full px-0 pb-8 @min-[640px]/studio:px-[clamp(16px,3vw,48px)] @min-[640px]/studio:pb-20">
+      <header className="studio-topbar studio-editor-nav no-print">
+        <Button type="button" variant="outline" className="studio-header-pill" onClick={saveAndExit}>Save &amp; exit</Button>
+        <Dialog>
+          <DialogTrigger render={<Button type="button" variant="outline" className="studio-header-pill" />}>
+            <CircleHelp />Questions?
+          </DialogTrigger>
+          <DialogContent portalContainer={frameRef} mobileSheet className="studio-library studio-help-sheet">
+            <DialogHeader className="pr-8">
+              <DialogTitle>Help with {mobileSteps[mobileStep].toLowerCase()}</DialogTitle>
+              <DialogDescription>{helpText[mobileStep]}</DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
       </header>
       {libraryDialog}
-      {exportError && <div role="alert" className="no-print mx-4 mt-3 rounded-xl bg-destructive/10 px-4 py-3 font-secondary text-sm leading-5 text-destructive sm:mx-0 sm:mt-4 sm:rounded-none">{exportError}</div>}
-      {downloadNotice && <div role="status" className="no-print mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-zinc-500/10 px-4 py-3 font-secondary text-sm leading-5 text-zinc-700 dark:text-zinc-400 sm:mx-0 sm:mt-4 sm:rounded-none">
+      {exportError && <div role="alert" className="no-print mx-4 mt-3 rounded-xl bg-destructive/10 px-4 py-3 font-secondary text-sm leading-5 text-destructive @min-[640px]/studio:mx-0 @min-[640px]/studio:mt-4 @min-[640px]/studio:rounded-none">{exportError}</div>}
+      {downloadNotice && <div role="status" className="no-print mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-zinc-500/10 px-4 py-3 font-secondary text-sm leading-5 text-zinc-700 dark:text-zinc-400 @min-[640px]/studio:mx-0 @min-[640px]/studio:mt-4 @min-[640px]/studio:rounded-none">
         <span>{downloadNotice}</span>
         {preparedDesktopPdf?.contentKey === JSON.stringify({ content, layout: voucherLayout }) && <Button type="button" size="sm" variant="outline" onClick={() => downloadPdfBlob(preparedDesktopPdf.file, preparedDesktopPdf.file.name)}>Download PDF</Button>}
       </div>}
 
-      <nav className="studio-stepper no-print mx-auto mt-5 w-full max-w-5xl px-4 py-4 sm:px-5" aria-label="Voucher creation progress">
-        <div className="mb-2.5 flex items-center justify-between">
-          <p className="font-secondary text-xs font-semibold">Step {mobileStep + 1} of {mobileSteps.length}</p>
-          <p className="font-secondary text-xs text-zinc-500">{mobileSteps[mobileStep]}</p>
+      <div className="voucher-studio-layout studio-flow">
+      <section className={`studio-editor-card no-print ${mobileStep === 3 ? "hidden" : "block"}`} aria-labelledby="editor-title">
+        <div className="studio-review-tools">
+          <Dialog>
+            <DialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
+              <Eye />Preview
+            </DialogTrigger>
+            <DialogContent portalContainer={frameRef} mobileSheet className="studio-library studio-preview-sheet">
+              <DialogHeader className="pr-8"><DialogTitle>Voucher preview</DialogTitle><DialogDescription>Preview of the current draft.</DialogDescription></DialogHeader>
+              <div className="min-h-0 overflow-y-auto overscroll-contain">
+                <VoucherPages content={content} layout={voucherLayout} />
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
-        <div className="grid grid-cols-4 gap-2" aria-hidden="true">
-          {mobileSteps.map((step, index) => <div key={step} className="flex min-w-0 items-center gap-2"><span className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${index < mobileStep ? "bg-primary text-primary-foreground" : index === mobileStep ? "bg-secondary text-secondary-foreground ring-4 ring-ring/40" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800"}`}>{index + 1}</span><span className={`hidden truncate text-xs sm:block ${index === mobileStep ? "font-semibold text-zinc-950 dark:text-zinc-100" : "text-zinc-500"}`}>{step}</span><span className={`h-px min-w-2 flex-1 ${index < mobileStep ? "bg-zinc-800/50 dark:bg-zinc-200/50" : "bg-zinc-200 dark:bg-zinc-700"}`} /></div>)}
+        <div className="studio-step-heading">
+          <h1 id="editor-title">{stepHeadings[mobileStep]}</h1>
+          <p>{stepDescriptions[mobileStep]}</p>
         </div>
-      </nav>
-
-      <div className={`voucher-studio-layout mx-auto mt-4 grid w-full max-w-[1440px] items-start gap-4 px-4 sm:mt-5 sm:gap-5 sm:px-0 lg:mt-7 ${mobileStep === 3 ? "xl:grid-cols-1" : "xl:grid-cols-[minmax(360px,420px)_minmax(0,1fr)]"} xl:gap-7`}>
-      <section className={`studio-editor-card no-print ${mobileStep === 3 ? "hidden" : "block"} self-start overflow-hidden rounded-[1.5rem] border font-secondary xl:sticky xl:top-24`} aria-labelledby="editor-title">
-        <div className="px-4 py-4 sm:px-6 sm:py-6">
-          <div className="mb-2.5 flex items-center justify-between gap-3 sm:mb-3">
-            <p className="font-secondary text-[11px] font-semibold tracking-[.16em] text-zinc-500 uppercase">Step {mobileStep + 1} of 4</p>
-            <Badge variant="outline"><span className="mr-1.5 size-1.5 rounded-full bg-zinc-500" />Live preview</Badge>
-          </div>
-          <h2 id="editor-title" className="font-secondary text-xl font-semibold tracking-[-.02em] text-zinc-950 dark:text-zinc-50 sm:text-2xl">{mobileSteps[mobileStep]}</h2>
-          <p className="mt-1.5 font-secondary text-sm leading-5 text-zinc-500 dark:text-zinc-400 sm:mt-2">Complete this section, then continue. Your changes appear on the preview instantly.</p>
-        </div>
-        <div className="bg-zinc-50/70 px-3 pb-3 pt-px dark:bg-zinc-950/60 sm:px-5 sm:pb-5 sm:pt-0">
         {draftNotes.length > 0 && (
           <ul className="mt-4 list-disc space-y-1 rounded-xl bg-zinc-50 px-7 py-3 text-xs leading-5 text-zinc-900 dark:bg-zinc-950/40 dark:text-zinc-200">
             {draftNotes.map((note) => <li key={note}>{note}</li>)}
           </ul>
         )}
         <div>
-          <div className={`${mobileStep === 0 ? "block" : "hidden"} mt-3 rounded-xl bg-white px-4 py-4 shadow-xs dark:bg-zinc-900 sm:mt-4 sm:px-4`}>
+          <div className={`${mobileStep === 0 ? "block" : "hidden"} studio-design-step`}>
               <div>
-              <h3 className="mb-4 text-base font-semibold">Message</h3>
               <FieldSet>
                 <FieldLegend className="sr-only">Voucher copy</FieldLegend>
-                <EditorField id="front-title" label="Title" value={content.frontTitle} multiline disabled onChange={update("frontTitle")} />
                 <Field>
                   <div className="flex items-center justify-between gap-3">
                     <FieldLabel htmlFor="message">Message</FieldLabel>
@@ -881,7 +1032,9 @@ export default function Home() {
                       <Button type="button" variant="outline" size="sm" onClick={() => pasteInto("message")}>Paste</Button>
                     </div>
                   </div>
-                  <Textarea id="message" rows={6} value={content.message} placeholder="Write a personal message" onChange={(event) => update("message")(event.target.value)} />
+                  <StudioTextarea id="message" label="message" value={content.message} placeholder="Write a personal message" onChange={update("message")} />
+                  <details className="studio-formatting">
+                    <summary>Format message <ChevronDown aria-hidden="true" size={17} /></summary>
                   <div role="group" aria-label="Message formatting" className="flex flex-wrap items-center gap-2">
                     <label htmlFor="message-size" className="text-sm">Font size</label>
                     <select id="message-size" className="h-8 rounded-md border bg-background px-2 text-sm"
@@ -893,15 +1046,23 @@ export default function Home() {
                         aria-pressed={content[key]} onClick={() => update(key)(!content[key])}>{label}</Button>
                     ))}
                   </div>
+                  </details>
                 </Field>
+          <fieldset className="studio-template-picker">
+            <legend>Voucher template</legend>
+            <div className="studio-choice-group">
+              <button className="studio-choice" type="button" aria-pressed={content.template === "classic"} onClick={() => update("template")("classic")}>Classic</button>
+              <button className="studio-choice" type="button" aria-pressed={content.template === "portrait-beta"} onClick={() => update("template")("portrait-beta")}>Portrait <span>Beta</span></button>
+            </div>
+          </fieldset>
+                <EditorField id="front-title" label="Title" value={content.frontTitle} multiline disabled={content.template !== "portrait-beta"} onChange={update("frontTitle")} />
                 <EditorField id="sender" label="Sender" value={content.sender.toUpperCase()} placeholder="Enter sender name" onChange={(value) => update("sender")(value.toUpperCase())} />
               </FieldSet>
               </div>
           </div>
 
-          <div className={`${mobileStep === 1 ? "block" : "hidden"} mt-3 rounded-xl bg-white px-4 py-4 shadow-xs dark:bg-zinc-900 sm:mt-4 sm:px-4`}>
+          <div className={`${mobileStep === 1 ? "block" : "hidden"} mt-3 rounded-xl bg-white px-4 py-4 shadow-xs dark:bg-zinc-900 @min-[640px]/studio:mt-4 @min-[640px]/studio:px-4`}>
             <div>
-              <h3 className="mb-4 text-base font-semibold">Cottage &amp; voucher</h3>
               <FieldSet>
               <FieldLegend className="sr-only">Voucher &amp; inclusions</FieldLegend>
               <EditorField id="back-title" label="Voucher title" value={content.backTitle} disabled onChange={update("backTitle")} />
@@ -921,24 +1082,19 @@ export default function Home() {
                 </Select>
               </Field>
               <Field>
-                <FieldLabel>Inclusions</FieldLabel>
-                <div className="grid gap-2">
-                  <Field orientation="horizontal" className="min-h-12 gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
-                    <Switch id="bbq-dinner" checked={content.bbqDinner} onCheckedChange={(value) => { update("bbqDinner")(value); setInclusionsVerified(false); }} />
-                    <FieldLabel htmlFor="bbq-dinner" className="min-h-10 flex-1 cursor-pointer leading-5">BBQ Dinner</FieldLabel>
-                  </Field>
-                  <Field orientation="horizontal" className="min-h-12 gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
-                    <Switch id="candlelight-dinner" checked={content.candlelightDinner} onCheckedChange={(value) => { update("candlelightDinner")(value); setInclusionsVerified(false); }} />
-                    <FieldLabel htmlFor="candlelight-dinner" className="min-h-10 flex-1 cursor-pointer leading-5">Candlelight dinner</FieldLabel>
-                  </Field>
-                  <Field orientation="horizontal" className="min-h-12 gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
-                    <Switch id="flower-bed" checked={content.flowerBed} onCheckedChange={(value) => { update("flowerBed")(value); setInclusionsVerified(false); }} />
-                    <FieldLabel htmlFor="flower-bed" className="min-h-10 flex-1 cursor-pointer leading-5">Flower bed</FieldLabel>
-                  </Field>
-                  <Field orientation="horizontal" className="min-h-12 gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
-                    <Switch id="floating-breakfast" checked={content.floatingBreakfast} onCheckedChange={(value) => { update("floatingBreakfast")(value); setInclusionsVerified(false); }} />
-                    <FieldLabel htmlFor="floating-breakfast" className="min-h-10 flex-1 cursor-pointer leading-5">Floating breakfast</FieldLabel>
-                  </Field>
+                <h2 className="studio-inclusion-heading">Inclusions</h2>
+                <div className="studio-inclusion-list">
+                  {([
+                    ["bbqDinner", "bbq-dinner", "BBQ dinner"],
+                    ["candlelightDinner", "candlelight-dinner", "Candlelight dinner"],
+                    ["flowerBed", "flower-bed", "Flower bed"],
+                    ["floatingBreakfast", "floating-breakfast", "Floating breakfast"],
+                  ] as const).map(([key, id, label]) => (
+                    <Field key={id} orientation="horizontal" className="studio-inclusion-row">
+                      <FieldLabel htmlFor={id} className="cursor-pointer">{label}</FieldLabel>
+                      <Switch id={id} checked={content[key]} onCheckedChange={(value) => { update(key)(value); setInclusionsVerified(false); }} />
+                    </Field>
+                  ))}
                 </div>
                 {selectedInclusions.length === 0 && <FieldDescription>No inclusions will be shown on the voucher.</FieldDescription>}
                 <Field orientation="horizontal" className="mt-2 min-h-12 gap-3 rounded-xl bg-zinc-50 px-3 py-2 dark:bg-zinc-950/30">
@@ -950,9 +1106,16 @@ export default function Home() {
             </div>
           </div>
 
-          <div className={`${mobileStep === 2 ? "block" : "hidden"} mt-3 rounded-xl bg-white px-4 py-4 shadow-xs dark:bg-zinc-900 sm:mt-4 sm:px-4`}>
+          <div className={`${mobileStep === 2 ? "block" : "hidden"} mt-3 rounded-xl bg-white px-4 py-4 shadow-xs dark:bg-zinc-900 @min-[640px]/studio:mt-4 @min-[640px]/studio:px-4`}>
             <div>
-              <h3 className="mb-4 text-base font-semibold">Guest &amp; stay</h3>
+              {content.template === "portrait-beta" && (
+                <div className="studio-beta-fields">
+                  <EditorField id="guest-contact" label="Guest contact" value={content.guestPhone} onChange={update("guestPhone")} />
+                  <EditorField id="guest-count" label="Guests" value={content.guestCount} placeholder="e.g. 2 adults" onChange={update("guestCount")} />
+                  <EditorField id="meal-plan" label="Meal plan" value={content.mealPlan} onChange={update("mealPlan")} />
+                  {content.voucherType === "open" && <DateEditorField id="valid-from" label="Valid from" value={content.validFrom} onChange={update("validFrom")} />}
+                </div>
+              )}
               <FieldSet>
               <FieldLegend className="sr-only">Guest &amp; stay</FieldLegend>
               <Field>
@@ -960,7 +1123,7 @@ export default function Home() {
                   <FieldLabel htmlFor="guest-name">Guest name</FieldLabel>
                   <Button type="button" variant="outline" size="sm" onClick={() => pasteInto("guestName")}>Paste</Button>
                 </div>
-                <Input id="guest-name" value={content.guestName} placeholder="Enter guest name" onChange={(event) => update("guestName")(toTitleCase(event.target.value))} />
+                <StudioInput id="guest-name" label="Guest name" value={content.guestName} placeholder="Enter guest name" onChange={(name) => update("guestName")(toTitleCase(name))} />
               </Field>
               <Field>
                 <FieldLabel>Voucher schedule</FieldLabel>
@@ -996,48 +1159,48 @@ export default function Home() {
             </div>
           </div>
         </div>
-      <div className="sticky bottom-0 mt-3 flex gap-2.5 border-t border-zinc-200 bg-zinc-50/95 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
-          <Button variant="outline" className="flex-1" onClick={() => changeMobileStep(mobileStep - 1)} disabled={mobileStep === 0}>Back</Button>
-          <Button className="flex-1" onClick={() => changeMobileStep(mobileStep + 1)}>Continue</Button>
-        </div>
-        </div>
       </section>
-
-      <section className={`${mobileStep === 3 ? "grid" : "hidden"} studio-preview-card voucher-print-area min-w-0 gap-4 rounded-[1.5rem] border p-4 sm:grid sm:p-5 lg:p-6`} aria-label="Voucher pages">
-        <div className="voucher-print-chrome flex items-center justify-between gap-4">
-          <div>
-            <h2 className="font-secondary text-sm font-semibold text-zinc-900 dark:text-zinc-100">Canvas preview</h2>
-            <p className="mt-0.5 font-secondary text-xs text-zinc-500 dark:text-zinc-400">Review both sides before saving.</p>
-          </div>
-          <div className="voucher-print-chrome flex items-center gap-2" role="group" aria-label="Voucher print layout">
-            <Button type="button" size="sm" variant={voucherLayout === "single" ? "default" : "outline"} onClick={() => setVoucherLayout("single")}>Single page</Button>
-            <Button type="button" size="sm" variant={voucherLayout === "double" ? "default" : "outline"} onClick={() => setVoucherLayout("double")}>Double page</Button>
-            <Button type="button" size="sm" variant={voucherLayout === "canvas" ? "default" : "outline"} onClick={() => setVoucherLayout("canvas")}>4:3 canvas</Button>
-          </div>
+      {mobileStep !== 3 && (
+        <div className="studio-step-actions studio-sticky-actions no-print">
+          {stepProgress}
+          <Button className="studio-step-back" variant="ghost" onClick={() => mobileStep > 0 ? changeMobileStep(mobileStep - 1) : saveAndExit()}>Back</Button>
+          <Button className="studio-step-next" onClick={() => changeMobileStep(mobileStep + 1)}>{mobileStep === 2 ? "Review voucher" : "Next"}</Button>
         </div>
-        {preparationRequested && !mobileShareFile && (
-          <div className="voucher-print-chrome rounded-xl bg-zinc-50 p-3 dark:bg-zinc-950/70 sm:hidden" aria-live="polite">
-            <div className="mb-1.5 flex items-center justify-between font-secondary text-xs">
-              <span>Preparing voucher</span>
-              <span className="font-semibold tabular-nums">{preparationProgress}%</span>
+      )}
+
+      {mobileStep === 3 && (
+      <section className="studio-preview-card voucher-print-area studio-review" aria-label="Voucher pages">
+        <div className="voucher-print-chrome studio-step-heading">
+          <h1>{stepHeadings[3]}</h1>
+          <p>{content.guestName} · {content.voucherNumber}</p>
+        </div>
+        <div className="voucher-print-chrome studio-review-panel">
+          {content.template !== "portrait-beta" && (
+            <div className="studio-choice-group" role="group" aria-label="Voucher print layout">
+              {([["single", "Single page"], ["double", "Double page"], ["canvas", "4:3 canvas"]] as const).map(([layout, label]) => (
+                <button className="studio-choice" key={layout} type="button" aria-pressed={voucherLayout === layout} onClick={() => changeVoucherLayout(layout)}>{label}</button>
+              ))}
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-              <div className="h-full rounded-full bg-zinc-950 transition-[width] duration-500 dark:bg-zinc-50" style={{ width: `${preparationProgress}%` }} />
-            </div>
-          </div>
-        )}
-        <VoucherPages content={content} interactivePreview layout={voucherLayout} />
-        <div className="voucher-print-chrome sticky bottom-0 -mx-4 -mb-4 grid grid-cols-[auto_1fr] gap-2.5 border-t border-zinc-200 bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95 sm:hidden">
-          <Button variant="outline" onClick={() => changeMobileStep(2)}>Back</Button>
-          {mobileShareFile ? (
-            <Button onClick={shareMobileVoucher}>Share PDF</Button>
-          ) : (
-            <Button onClick={() => setPreparationRequested(true)} disabled={preparationRequested}>
-              {preparationRequested ? `Preparing PDF ${preparationProgress}%…` : "Prepare PDF"}
-            </Button>
           )}
         </div>
+        <VoucherPages content={content} interactivePreview layout={voucherLayout} />
+        <div className="voucher-print-chrome studio-review-actions studio-sticky-actions">
+          {stepProgress}
+          <Button variant="ghost" className="studio-step-back" onClick={() => changeMobileStep(2)}>Back</Button>
+          <Button variant="outline" onClick={saveVoucher} disabled={isSaving} aria-busy={isSaving}>
+            {isSaving && <LoaderCircle className="motion-safe:animate-spin" />}{isSaving ? "Saving…" : "Save voucher"}
+          </Button>
+          <Button variant="outline" onClick={() => mobileShareFile ? downloadPdfBlob(mobileShareFile, mobileShareFile.name) : void downloadVoucherPdf()} disabled={exporting !== null} aria-busy={exporting !== null && !preparationRequested}>
+            {exporting !== null && !preparationRequested ? <LoaderCircle className="motion-safe:animate-spin" /> : <Download />}
+            {exporting !== null && !preparationRequested ? "Downloading…" : "Download PDF"}
+          </Button>
+          <Button onClick={mobileShareFile ? shareMobileVoucher : () => setPreparationRequested(true)} disabled={!mobileShareFile && preparationRequested} aria-busy={!mobileShareFile && preparationRequested}>
+            {!mobileShareFile && preparationRequested ? <LoaderCircle className="motion-safe:animate-spin" /> : <Share2 />}
+            {mobileShareFile ? "Share PDF" : preparationRequested ? `Preparing ${preparationProgress}%` : "Prepare PDF"}
+          </Button>
+        </div>
       </section>
+      )}
       </div>
 
       <p className="sr-only" aria-live="polite">{pasteStatus}</p>

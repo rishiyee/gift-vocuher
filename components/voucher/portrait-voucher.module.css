@@ -1,0 +1,180 @@
+@font-face {
+  font-family: "Voucher Kefir";
+  src: url("/voucher-beta/kefir-light.otf") format("opentype");
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Voucher DM Sans";
+  src: url("/voucher-beta/dm-sans.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+.frame {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 540px;
+  margin-inline: auto;
+}
+
+.voucher {
+  --unit: calc(100cqw / 1080);
+  --rule: 1px solid rgb(248 241 225 / 20%);
+  --serif: "Voucher Kefir", Georgia, serif;
+  background: #151e19;
+  color: #f8f1e1;
+  font-family: "Voucher DM Sans", Figtree, sans-serif;
+  font-size: calc(23 * var(--unit));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  print-color-adjust: exact;
+}
+
+.hero {
+  position: relative;
+  aspect-ratio: 1;
+  border: calc(8 * var(--unit)) solid #151e19;
+  isolation: isolate;
+}
+
+.hero > img {
+  z-index: -2;
+  object-fit: cover;
+  object-position: center 52%;
+  filter: brightness(.84);
+}
+
+.hero::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(transparent 54%, rgb(16 22 16 / 55%));
+  content: "";
+}
+
+.lockup {
+  position: absolute;
+  inset: auto calc(70 * var(--unit)) calc(62 * var(--unit));
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: calc(30 * var(--unit));
+}
+
+.lockup h1 {
+  font: 300 calc(80 * var(--unit)) / 1.08 var(--serif);
+  letter-spacing: -.025em;
+  white-space: pre-line;
+}
+
+.lockup img {
+  width: calc(156 * var(--unit));
+  height: auto;
+  flex: none;
+  align-self: center;
+}
+
+.content { padding: calc(18 * var(--unit)) calc(78 * var(--unit)) calc(60 * var(--unit)); }
+
+.label {
+  margin-bottom: calc(5 * var(--unit));
+  color: #dce4d4;
+  font-size: calc(17 * var(--unit));
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.id > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: calc(20 * var(--unit));
+  padding-block: calc(34 * var(--unit));
+  border-bottom: var(--rule);
+}
+
+.intro { padding: calc(46 * var(--unit)) 0 calc(36 * var(--unit)); }
+
+.content h2 {
+  font: 300 calc(38 * var(--unit)) / 1.1 var(--serif);
+  margin-bottom: calc(17 * var(--unit));
+}
+
+.intro h2 {
+  font-size: calc(58 * var(--unit));
+  margin-bottom: 0;
+}
+
+.message {
+  max-width: 84%;
+  margin-top: calc(20 * var(--unit));
+  font: 300 calc(29 * var(--unit) * var(--message-scale, 1)) / 1.25 var(--serif);
+  white-space: pre-wrap;
+}
+
+.sender { margin-top: calc(18 * var(--unit)); }
+
+.section {
+  padding-block: calc(44 * var(--unit));
+  border-top: var(--rule);
+}
+
+.details,
+.timings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(34 * var(--unit)) calc(32 * var(--unit));
+}
+
+.content > .details { padding-bottom: calc(42 * var(--unit)); }
+.details dd { font-size: calc(25 * var(--unit)); }
+.full { grid-column: 1 / -1; }
+
+.timings { gap: calc(16 * var(--unit)) calc(42 * var(--unit)); }
+
+.timings > div,
+.timings dt {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--unit));
+}
+
+.timings > div { justify-content: space-between; }
+.timings img { width: calc(21 * var(--unit)); height: auto; }
+.timings dd { white-space: nowrap; font-weight: 500; }
+.note { color: #dce4d4; margin-top: calc(16 * var(--unit)); }
+.secondaryHeading { margin-top: calc(38 * var(--unit)); }
+
+.policy > div {
+  border-top: var(--rule);
+  padding-block: calc(23 * var(--unit));
+}
+
+.policy p + p { margin-top: calc(9 * var(--unit)); }
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(24 * var(--unit));
+  border-top: var(--rule);
+  padding-top: calc(32 * var(--unit));
+  font-size: calc(18 * var(--unit));
+}
+
+.voucher a { text-underline-offset: .2em; }
+.voucher a:hover, .voucher a:focus-visible { text-decoration: underline; }
+
+@media print {
+  html:has([data-pdf-ready] [data-portrait-voucher]),
+  body:has([data-pdf-ready] [data-portrait-voucher]) {
+    width: 1080px !important;
+    max-width: none !important;
+    background: #151e19 !important;
+  }
+
+  [data-pdf-ready] .frame { width: 1080px; max-width: none; }
+}

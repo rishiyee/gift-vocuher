@@ -108,10 +108,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "Voucher details must be between 10 and 20,000 characters.", requestId }, { status: 400 });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim();
   if (!apiKey) {
     return Response.json(
-      { error: "AI drafting is not configured. Add GEMINI_API_KEY to the server environment.", requestId },
+      { error: "AI drafting is not configured. Set GEMINI_API_KEY or GOOGLE_API_KEY in the server environment.", requestId },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }

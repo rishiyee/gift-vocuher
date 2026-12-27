@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { PortraitVoucher } from "./portrait-voucher";
 import type { VoucherContent, VoucherLayout, VoucherPageIndex } from "@/lib/voucher";
 
 type VoucherPagesProps = {
@@ -9,6 +10,8 @@ type VoucherPagesProps = {
 };
 
 export function VoucherPages({ content, indices = [0, 1], interactivePreview = false, layout = "double" }: VoucherPagesProps) {
+  if (content.template === "portrait-beta") return <PortraitVoucher content={content} />;
+
   const selectedInclusions = [
     content.bbqDinner && "BBQ Dinner",
     content.candlelightDinner && "Candlelight dinner",

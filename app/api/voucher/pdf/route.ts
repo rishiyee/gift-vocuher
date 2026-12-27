@@ -34,6 +34,15 @@ async function launchChromium() {
   return chromium.launch({ headless: true });
 }
 
+async function printPortrait(page: import("playwright-core").Page) {
+  await page.emulateMedia({ media: "print" });
+  const height = await page.locator("[data-portrait-voucher]").evaluate((voucher) =>
+    Math.ceil(voucher.getBoundingClientRect().height) + 2,
+  );
+  await page.addStyleTag({ content: `@page { size: 1080px ${height}px; margin: 0; }` });
+  return page.pdf({ preferCSSPageSize: true, printBackground: true });
+}
+
 export async function POST(request: Request) {
   const requestId = randomUUID();
   const startedAt = Date.now();
@@ -63,7 +72,8 @@ export async function POST(request: Request) {
   try {
     const printUrl = new URL("/voucher/print", request.url);
     browser = await launchChromium();
-    const page = await browser.newPage();
+    const portrait = content.template === "portrait-beta";
+    const page = await browser.newPage(portrait ? { viewport: { width: 1080, height: 1920 } } : undefined);
     await page.addInitScript((data) => {
       window.__VOUCHER_PRINT_DATA__ = data;
     }, { content, indices, layout });
@@ -78,8 +88,10 @@ export async function POST(request: Request) {
     await page.waitForFunction(() => document.fonts.status === "loaded" && Array.from(document.images).every((image) => image.complete && image.naturalWidth > 0), undefined, { timeout: 20_000 });
 
     stage = "pdf";
-    const pdf = await page.pdf({ width: layout === "single" ? "279.4mm" : layout === "canvas" ? "12in" : "210mm", height: layout === "single" ? "215.9mm" : layout === "canvas" ? "9in" : "99mm", margin: { top: 0, right: 0, bottom: 0, left: 0 }, preferCSSPageSize: true, printBackground: true });
-    console.info("Voucher PDF generated.", { requestId, durationMs: Date.now() - startedAt, pages: indices.length });
+    const pdf = portrait
+      ? await printPortrait(page)
+      : await page.pdf({ width: layout === "single" ? "279.4mm" : layout === "canvas" ? "12in" : "210mm", height: layout === "single" ? "215.9mm" : layout === "canvas" ? "9in" : "99mm", margin: { top: 0, right: 0, bottom: 0, left: 0 }, preferCSSPageSize: true, printBackground: true });
+    console.info("Voucher PDF generated.", { requestId, durationMs: Date.now() - startedAt, pages: portrait ? 1 : indices.length });
     return new Response(new Uint8Array(pdf), {
       headers: {
         "Cache-Control": "no-store",

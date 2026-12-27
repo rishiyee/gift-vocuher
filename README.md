@@ -42,7 +42,7 @@ GEMINI_MODEL=gemini-3.8-flash
 GEMINI_FALLBACK_MODEL=gemini-3.6-flash
 ```
 
-Restart the development server after changing environment variables. The source text is sent to the Gemini Interactions API with storage disabled, and payment details are explicitly excluded from the generated voucher copy. If the preferred Flash model is temporarily busy or rate-limited, the server automatically retries with another Gemini Flash model.
+The drafting route also accepts a server-side `GOOGLE_API_KEY` if `GEMINI_API_KEY` is unset. Restart the development server after changing environment variables. The source text is sent to the Gemini Interactions API with storage disabled, and payment details are explicitly excluded from the generated voucher copy. If the preferred Flash model is temporarily busy or rate-limited, the server automatically retries with another Gemini Flash model.
 
 Install the Chromium build used for server-side PDF generation once after installing dependencies:
 
