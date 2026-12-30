@@ -319,6 +319,7 @@ function VoucherStudio({ screenRef, frameRef }: {
   useEffect(() => {
     if (!hasHydrated) return;
     document.documentElement.classList.toggle("dark", isDark);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark ? "#09090b" : "#ffffff");
     window.localStorage.setItem("voucher-studio-color-mode", isDark ? "dark" : "light");
   }, [hasHydrated, isDark]);
 
@@ -1056,16 +1057,16 @@ function VoucherStudio({ screenRef, frameRef }: {
               <button className="studio-choice" type="button" aria-pressed={content.template === "portrait-beta"} onClick={() => update("template")("portrait-beta")}>Portrait <span>Beta</span></button>
             </div>
           </fieldset>
-                <EditorField id="front-title" label="Title" value={content.frontTitle} multiline disabled={content.template !== "portrait-beta"} onChange={update("frontTitle")} />
                 {mobileStep === 0 && content.template === "portrait-beta" && (
                   <VoucherCoverField value={content.coverImage} onChange={update("coverImage")} />
                 )}
+                <EditorField id="front-title" label="Title" value={content.frontTitle} multiline disabled={content.template !== "portrait-beta"} onChange={update("frontTitle")} />
                 <EditorField id="sender" label="Sender" value={content.sender.toUpperCase()} placeholder="Enter sender name" onChange={(value) => update("sender")(value.toUpperCase())} />
               </FieldSet>
               </div>
           </div>
 
-          <div className={`${mobileStep === 1 ? "block" : "hidden"} mt-3 rounded-xl bg-white px-4 py-4 shadow-xs dark:bg-zinc-900 @min-[640px]/studio:mt-4 @min-[640px]/studio:px-4`}>
+          <div className={`${mobileStep === 1 ? "block" : "hidden"} studio-inclusions-step mt-3 rounded-xl bg-white px-4 py-4 shadow-xs dark:bg-zinc-900 @min-[640px]/studio:mt-4 @min-[640px]/studio:px-4`}>
             <div>
               <FieldSet>
               <FieldLegend className="sr-only">Voucher &amp; inclusions</FieldLegend>
@@ -1075,7 +1076,7 @@ function VoucherStudio({ screenRef, frameRef }: {
                 <FieldLabel htmlFor="villa-type">Cottage</FieldLabel>
                 <Select value={content.villaType} onValueChange={(value) => value && update("villaType")(value)}>
                   <SelectTrigger id="villa-type" className="w-full"><SelectValue placeholder="Select a villa" /></SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="studio-cottage-options" alignItemWithTrigger={false} align="start">
                     <SelectItem value="DELUXE COTTAGE WITH FOREST VIEW">Deluxe Cottage with Forest View</SelectItem>
                     <SelectItem value="DELUXE COTTAGE WITH LAWN VIEW">Deluxe Cottage with Lawn View</SelectItem>
                     <SelectItem value="HONEYMOON SUITE">Honeymoon Suite</SelectItem>
@@ -1165,7 +1166,7 @@ function VoucherStudio({ screenRef, frameRef }: {
         </div>
       </section>
       {mobileStep !== 3 && (
-        <div className="studio-step-actions studio-sticky-actions no-print">
+        <div className={`studio-step-actions studio-sticky-actions no-print ${mobileStep === 1 ? "studio-inclusion-actions" : ""}`}>
           {stepProgress}
           <Button className="studio-step-back" variant="ghost" onClick={() => mobileStep > 0 ? changeMobileStep(mobileStep - 1) : saveAndExit()}>Back</Button>
           <Button className="studio-step-next" onClick={() => changeMobileStep(mobileStep + 1)}>{mobileStep === 2 ? "Review voucher" : "Next"}</Button>

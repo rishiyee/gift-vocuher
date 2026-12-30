@@ -16,6 +16,34 @@ function Detail({ label, children, className }: { label: string; children: React
   return <div className={className}><dt className={styles.label}>{label}</dt><dd>{children}</dd></div>;
 }
 
+function StayDate({ label, date, time, emphasis = false }: {
+  label: string;
+  date: string;
+  time?: string;
+  emphasis?: boolean;
+}) {
+  const value = date.trim();
+  const parts = /^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/i.exec(value);
+  const clockTime = time?.trim().replace(/^at\s+/i, "");
+
+  return (
+    <div className={styles.dateCard} data-emphasis={emphasis || undefined}>
+      <dt className={styles.label}>{label}</dt>
+      <dd>
+        {parts ? (
+          <span className={styles.dateLine}>
+            <span className={styles.dateDay}>{parts[1]}</span>{" "}
+            <span className={styles.dateMonth}>{parts[2]} <span>{parts[3]}</span></span>
+          </span>
+        ) : (
+          <span className={styles.dateFallback}>{value || "—"}</span>
+        )}
+        {clockTime && <span className={styles.dateTime}>{clockTime}</span>}
+      </dd>
+    </div>
+  );
+}
+
 function CancellationPolicy({ villaType }: { villaType: string }) {
   const suite = /honeymoon|private pool villa/i.test(villaType);
   if (!suite && !/premium|deluxe/i.test(villaType)) return null;
@@ -101,18 +129,20 @@ export function PortraitVoucher({ content }: { content: VoucherContent }) {
             </dl>
           )}
           <section className={styles.section} aria-label="Stay details">
-            <dl className={styles.details}>
+            <dl className={styles.dateGrid} data-single={content.voucherType !== "dated" && !content.validFrom.trim() || undefined}>
               {content.voucherType === "dated" ? (
                 <>
-                  <Detail label="Check-in">{[content.checkInDate, content.checkInTime].filter(Boolean).join(" · ")}</Detail>
-                  <Detail label="Check-out">{[content.checkOutDate, content.checkOutTime].filter(Boolean).join(" · ")}</Detail>
+                  <StayDate label="Check-in" date={content.checkInDate} time={content.checkInTime} />
+                  <StayDate label="Check-out" date={content.checkOutDate} time={content.checkOutTime} />
                 </>
               ) : (
                 <>
-                  {content.validFrom.trim() && <Detail label="Valid from">{content.validFrom}</Detail>}
-                  <Detail label="Valid until">{content.redeemDate}</Detail>
+                  {content.validFrom.trim() && <StayDate label="Valid from" date={content.validFrom} />}
+                  <StayDate label="Valid until" date={content.redeemDate} emphasis />
                 </>
               )}
+            </dl>
+            <dl className={styles.details}>
               <Detail label="Cottage">{content.villaType}</Detail>
               {content.mealPlan.trim() && <Detail label="Meal plan">{content.mealPlan}</Detail>}
               {extras.length > 0 && <Detail className={styles.full} label="Extras">{extras.join(" · ")}</Detail>}

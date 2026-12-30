@@ -133,6 +133,79 @@
 .details dd { font-size: calc(25 * var(--unit)); }
 .full { grid-column: 1 / -1; }
 
+.dateGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(20 * var(--unit));
+  margin-bottom: calc(36 * var(--unit));
+}
+
+.dateGrid[data-single="true"] { grid-template-columns: minmax(0, 1fr); }
+
+.dateCard {
+  min-width: 0;
+  padding: calc(23 * var(--unit)) calc(27 * var(--unit));
+  border: 1px solid rgb(248 241 225 / 22%);
+  border-radius: calc(16 * var(--unit));
+  background: #1f2b24;
+}
+
+.dateCard[data-emphasis="true"] {
+  border-color: rgb(242 224 183 / 55%);
+  background: #263228;
+}
+
+.dateCard dt { font-size: calc(20 * var(--unit)); }
+.dateCard dd { margin-top: calc(9 * var(--unit)); }
+
+.dateLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(6 * var(--unit)) calc(15 * var(--unit));
+}
+
+.dateDay {
+  font: 650 calc(67 * var(--unit)) / 1 "Voucher DM Sans", Figtree, sans-serif;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dateMonth {
+  display: block;
+  font-size: calc(31 * var(--unit));
+  font-weight: 600;
+  line-height: 1.12;
+}
+
+.dateMonth span {
+  display: block;
+  margin-top: calc(3 * var(--unit));
+  color: #dce4d4;
+  font-size: calc(22 * var(--unit));
+  font-weight: 400;
+}
+
+.dateFallback {
+  display: block;
+  font-size: calc(36 * var(--unit));
+  font-weight: 650;
+  line-height: 1.15;
+}
+
+.dateTime {
+  display: inline-block;
+  margin-top: calc(15 * var(--unit));
+  padding: calc(4 * var(--unit)) calc(12 * var(--unit));
+  border-radius: 99px;
+  background: #e1e8da;
+  color: #17231d;
+  font-size: calc(25 * var(--unit));
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .timings { gap: calc(16 * var(--unit)) calc(42 * var(--unit)); }
 
 .timings > div,

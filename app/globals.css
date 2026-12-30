@@ -307,6 +307,7 @@
 
 :root {
   color-scheme: light;
+  background-color: var(--background);
   --background: oklch(1 0 0);
   --foreground: var(--color-zinc-950);
   --card: oklch(1 0 0);
@@ -1032,3 +1033,45 @@
 .studio-formatting summary::-webkit-details-marker { display: none; }
 .studio-formatting[open] summary svg { transform: rotate(180deg); }
 .studio-formatting [role="group"] { padding: .35rem 0 .65rem; }
+
+/* The Cottage step must fit narrow mobile widths without covering its switches. */
+.studio-inclusions-step,
+.studio-inclusions-step [data-slot="field-set"],
+.studio-inclusions-step [data-slot="field"] {
+  min-inline-size: 0;
+}
+.studio-inclusions-step #villa-type {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+}
+.studio-inclusions-step #villa-type [data-slot="select-value"] {
+  display: block;
+  min-width: 0;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.studio-cottage-options [data-slot="select-item"] > :first-child {
+  display: block;
+  min-width: 0;
+  flex-shrink: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.studio-inclusion-row [data-slot="field-label"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studio-inclusions-step :is(input, button, [role="switch"], [role="checkbox"]) {
+  scroll-margin-top: 5rem;
+}
+/* Keep Back/Next after the last inclusion rather than masking the form. */
+.studio-inclusion-actions {
+  position: static;
+  box-shadow: none;
+}
