@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { VoucherCoverField } from "@/components/voucher/voucher-cover-field";
 import { VoucherPages } from "@/components/voucher/voucher-pages";
 import { InstallApp } from "@/components/pwa/install-app";
 import { initialVoucherContent as initialContent, type AiVoucherDraft, type VoucherContent, type VoucherLayout, type VoucherPageIndex } from "@/lib/voucher";
@@ -1056,6 +1057,9 @@ function VoucherStudio({ screenRef, frameRef }: {
             </div>
           </fieldset>
                 <EditorField id="front-title" label="Title" value={content.frontTitle} multiline disabled={content.template !== "portrait-beta"} onChange={update("frontTitle")} />
+                {mobileStep === 0 && content.template === "portrait-beta" && (
+                  <VoucherCoverField value={content.coverImage} onChange={update("coverImage")} />
+                )}
                 <EditorField id="sender" label="Sender" value={content.sender.toUpperCase()} placeholder="Enter sender name" onChange={(value) => update("sender")(value.toUpperCase())} />
               </FieldSet>
               </div>

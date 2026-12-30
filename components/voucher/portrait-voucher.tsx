@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
-import type { VoucherContent } from "@/lib/voucher";
+import { isVoucherCoverImage, type VoucherContent } from "@/lib/voucher";
 import styles from "./portrait-voucher.module.css";
 
 const timings = [
@@ -55,6 +55,7 @@ export function PortraitVoucher({ content }: { content: VoucherContent }) {
     content.flowerBed && "Flower bed décor",
     content.floatingBreakfast && "Floating breakfast",
   ].filter(Boolean);
+  const coverImage = isVoucherCoverImage(content.coverImage ?? "") ? content.coverImage : "";
   const title = content.frontTitle.trim();
   const coverTitle = !title || title.replace(/\s+/g, " ").toUpperCase() === "GIFT VOUCHER"
     ? "Chembarathi\nwelcomes you"
@@ -70,7 +71,14 @@ export function PortraitVoucher({ content }: { content: VoucherContent }) {
     <div className={styles.frame} data-portrait-voucher>
       <article className={styles.voucher} aria-label="Portrait gift voucher">
         <header className={styles.hero}>
-          <Image src="/voucher-beta/cover.jpg" alt="A pool surrounded by trees at Chembarathi Wayanad" fill sizes="(max-width: 540px) 100vw, 1080px" unoptimized priority />
+          <Image
+            src={coverImage || "/voucher-beta/cover.jpg"}
+            alt={coverImage ? "Custom voucher cover" : "A pool surrounded by trees at Chembarathi Wayanad"}
+            fill
+            sizes="(max-width: 540px) 100vw, 1080px"
+            unoptimized
+            priority
+          />
           <div className={styles.lockup}>
             <h1>{coverTitle}</h1>
             <Image src="/voucher-beta/logo.svg" alt="Chembarathi Wayanad" width={156} height={74} loading="eager" unoptimized />

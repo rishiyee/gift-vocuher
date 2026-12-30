@@ -11,6 +11,7 @@ const templateDefaults = {
   guestCount: "",
   validFrom: "",
   mealPlan: "",
+  coverImage: "",
 };
 
 export type VoucherContent = typeof defaultMessageFormat & typeof templateDefaults & {
@@ -88,6 +89,13 @@ export function normalizeVoucherLayout(value: unknown): VoucherLayout | null {
   return value === "single" || value === "double" || value === "canvas" ? value : null;
 }
 
+export const maxVoucherCoverLength = 750_000;
+
+export function isVoucherCoverImage(value: string): boolean {
+  return value.length <= maxVoucherCoverLength
+    && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(value);
+}
+
 export function normalizeVoucherContent(value: unknown): VoucherContent | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const candidate = value as Record<string, unknown>;
@@ -97,7 +105,11 @@ export function normalizeVoucherContent(value: unknown): VoucherContent | null {
     const field = candidate[key] === undefined && (Object.hasOwn(defaultMessageFormat, key) || Object.hasOwn(templateDefaults, key)) ? fallback : candidate[key];
     if (typeof field !== typeof fallback) return null;
     if (key === "template" && field !== "classic" && field !== "portrait-beta") return null;
-    if (typeof field === "string" && field.length > 10_000) return null;
+    if (typeof field === "string") {
+      if (key === "coverImage") {
+        if (field && !isVoucherCoverImage(field)) return null;
+      } else if (field.length > 10_000) return null;
+    }
     if (typeof field === "number" && (!Number.isInteger(field) || field < 75 || field > 150)) return null;
     normalized[key] = field as string | boolean | number;
   }
