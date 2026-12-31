@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
-import { isVoucherCoverImage, type VoucherContent } from "@/lib/voucher";
+import { getVoucherCoverImage, type VoucherContent } from "@/lib/voucher";
 import styles from "./portrait-voucher.module.css";
 
 const timings = [
@@ -83,7 +83,7 @@ export function PortraitVoucher({ content }: { content: VoucherContent }) {
     content.flowerBed && "Flower bed décor",
     content.floatingBreakfast && "Floating breakfast",
   ].filter(Boolean);
-  const coverImage = isVoucherCoverImage(content.coverImage ?? "") ? content.coverImage : "";
+  const coverImage = getVoucherCoverImage(content.coverImage ?? "");
   const title = content.frontTitle.trim();
   const coverTitle = !title || title.replace(/\s+/g, " ").toUpperCase() === "GIFT VOUCHER"
     ? "Chembarathi\nwelcomes you"
@@ -100,8 +100,8 @@ export function PortraitVoucher({ content }: { content: VoucherContent }) {
       <article className={styles.voucher} aria-label="Portrait gift voucher">
         <header className={styles.hero}>
           <Image
-            src={coverImage || "/voucher-beta/cover.jpg"}
-            alt={coverImage ? "Custom voucher cover" : "A pool surrounded by trees at Chembarathi Wayanad"}
+            src={coverImage.src}
+            alt={coverImage.label + " at Chembarathi Wayanad"}
             fill
             sizes="(max-width: 540px) 100vw, 1080px"
             unoptimized

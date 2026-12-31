@@ -38,9 +38,14 @@ function readSavedContent(): VoucherContent {
     const parsed: unknown = JSON.parse(storedValue);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return initialContent;
     const saved = parsed as Record<string, unknown>;
-    return Object.fromEntries(
+    const content = Object.fromEntries(
       Object.entries(initialContent).map(([key, fallback]) => [key, typeof saved[key] === typeof fallback ? saved[key] : fallback]),
     ) as VoucherContent;
+    // Migrate drafts carrying the old resort booking-line default, not custom numbers.
+    if (["918891888818", "8891888818"].includes(content.phone.replace(/\D/g, ""))) {
+      content.phone = initialContent.phone;
+    }
+    return content;
   } catch {
     window.localStorage.removeItem(VOUCHER_STORAGE_KEY);
     return initialContent;

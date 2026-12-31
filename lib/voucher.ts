@@ -77,7 +77,7 @@ export const initialVoucherContent: VoucherContent = {
   checkOutTime: "AT 11:00 AM",
   redeemDate: "29 November 2026",
   address: "Chembarathi Wayanad Boutique Resort, Close to Sunrise Valley View, Kadassery, Vaduvanchal, Kerala 673581",
-  phone: "+91 88 91 8888 18",
+  phone: "+91 95267 67340",
   email: "hello@chembarathi.com",
 };
 
@@ -91,9 +91,27 @@ export function normalizeVoucherLayout(value: unknown): VoucherLayout | null {
 
 export const maxVoucherCoverLength = 750_000;
 
-export function isVoucherCoverImage(value: string): boolean {
+export const voucherCoverOptions = [
+  { value: "", src: "/voucher-beta/cover.jpg", label: "Pool from above" },
+  { value: "/voucher-beta/cover-garden.jpg", src: "/voucher-beta/cover-garden.jpg", label: "Garden pavilion" },
+  { value: "/voucher-beta/cover-mountain.jpg", src: "/voucher-beta/cover-mountain.jpg", label: "Mountain deck" },
+  { value: "/voucher-beta/cover-dining.jpg", src: "/voucher-beta/cover-dining.jpg", label: "Dining pavilion" },
+  { value: "/voucher-beta/cover-cottage.jpg", src: "/voucher-beta/cover-cottage.jpg", label: "Forest cottage" },
+] as const;
+
+export function isVoucherCustomCoverImage(value: string): boolean {
   return value.length <= maxVoucherCoverLength
     && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(value);
+}
+
+export function isVoucherCoverImage(value: string): boolean {
+  return voucherCoverOptions.some((option) => option.value !== "" && option.value === value)
+    || isVoucherCustomCoverImage(value);
+}
+
+export function getVoucherCoverImage(value: string) {
+  return voucherCoverOptions.find((option) => option.value === value)
+    ?? (isVoucherCustomCoverImage(value) ? { value, src: value, label: "Custom cover photo" } : voucherCoverOptions[0]);
 }
 
 export function normalizeVoucherContent(value: unknown): VoucherContent | null {
